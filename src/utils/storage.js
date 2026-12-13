@@ -4,7 +4,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 export const monthOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-export const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 864e5));
+export const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00')) / 864e5));
 export const ageParts = (d) => {
   let a = ageDays(d);
   const m = Math.floor(a / 30); a -= m * 30;
@@ -62,7 +62,11 @@ export function compressImage(file, max = 800) {
   });
 }
 
-function daysAgo(n) { return new Date(Date.now() - n * 864e5).toISOString().slice(0, 10); }
+// Tanggal lokal n hari yang lalu (bukan toISOString, karena itu memakai UTC)
+function daysAgo(n) {
+  const d = new Date(); d.setDate(d.getDate() - n);
+  return `${monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`;
+}
 const fish = (a, b) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ecfeff"/><path d="M120 150 Q200 80 270 150 Q200 220 120 150Z" fill="${a}"/><path d="M265 150 L350 90 Q330 150 350 210Z" fill="${b}"/><circle cx="155" cy="140" r="7" fill="#111"/></svg>`);
 
@@ -82,12 +86,12 @@ export const seed = () => ({
   tx: [
     { id: 't1', type: 'in', date: daysAgo(10), party: 'Budi', item: 'Albino Full Red (AFR)', qty: 5, total: 750000 },
     { id: 't2', type: 'in', date: daysAgo(3), party: 'Sari', item: 'Blue Grass', qty: 3, total: 360000 },
-    { id: 't3', type: 'out', date: daysAgo(12), party: 'Toko Pakan', item: 'Pakan & artemia', qty: 1, total: 200000 },
-    { id: 't4', type: 'out', date: daysAgo(6), party: 'PLN', item: 'Listrik', qty: 1, total: 150000 },
+    { id: 't3', type: 'out', category: 'Pakan', date: daysAgo(12), party: 'Toko Pakan', item: 'Pakan & artemia', qty: 1, total: 200000 },
+    { id: 't4', type: 'out', category: 'Listrik', date: daysAgo(6), party: 'PLN', item: 'Listrik', qty: 1, total: 150000 },
     { id: 't5', type: 'in', date: daysAgo(40), party: 'Andi', item: 'HB White', qty: 4, total: 400000 },
     { id: 't7', type: 'in', date: daysAgo(8), accountId: 'bank', category: 'Penjualan', party: 'Customer Demo', item: 'INV-DEMO-0001 Albino Full Red (AFR) x2', qty: 1, total: 300000, ref: 'o1' },
     { id: 't8', type: 'in', date: daysAgo(8), accountId: 'bank', category: 'Ongkir Diterima', party: 'Customer Demo', item: 'Ongkir INV-DEMO-0001', qty: 1, total: 15000, ref: 'o1' },
-    { id: 't6', type: 'out', date: daysAgo(35), party: 'Apotek Ikan', item: 'Obat', qty: 1, total: 90000 },
+    { id: 't6', type: 'out', category: 'Obat & Vitamin', date: daysAgo(35), party: 'Apotek Ikan', item: 'Obat', qty: 1, total: 90000 },
   ],
   users: [{ id: 'u_demo', name: 'Customer Demo', username: 'demo', pw: '6febae0b4cf9efc60484ccfa6c3903d6ed76f091535557089074ba87a82ee70c' }],
   orders: [

@@ -4,14 +4,12 @@
 
 Aplikasi web untuk **usaha pribadi budidaya guppy BENCOLEEN GUPPY (Bengkulu)**. Terdiri dari toko untuk customer dan panel admin untuk mengelola katalog, batch kelahiran, pesanan, pembayaran, dan keuangan.
 
-**Demo online:** https://jeryputrajaya.github.io/bencoleen-guppy/ *(ganti setelah deploy)*
+**Demo online:** https://jeryputrajaya.github.io/bencoleen-guppy/
 Gunakan tombol **"Coba sebagai Penjual"** atau **"Coba sebagai Customer"** di halaman login.
 
-<!-- Tambahkan tangkapan layar di docs/screenshots lalu hapus tanda komentar:
 ![Toko customer](docs/screenshots/toko.png)
 ![Batch](docs/screenshots/batch.png)
 ![Keuangan](docs/screenshots/keuangan.png)
--->
 
 ## Fitur
 
