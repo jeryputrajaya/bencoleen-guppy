@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-slate-50 text-slate-800; }
+
+/* ===== Tema toko (customer) ===== */
+.font-display { font-family: 'Playfair Display', Georgia, serif; font-feature-settings: 'lnum'; letter-spacing: -0.01em; }
+.font-brand { font-family: 'Cinzel', Georgia, serif; }
+.shop {
+  font-family: 'Manrope', system-ui, sans-serif;
+  line-height: 1.65;
+  color: #e8f4f2;
+  background:
+    radial-gradient(900px 520px at 85% -5%, rgba(20,184,166,.28), transparent 70%),
+    radial-gradient(800px 480px at -10% 35%, rgba(30,64,175,.30), transparent 70%),
+    #07131f;
+}
+.shop-panel { background: #0c1f30; border: 1px solid rgba(227,194,107,.18); }
+.shop-glass { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); backdrop-filter: blur(10px); }
+.gold-text { color: #e3c26b; }
+.gold-btn { background: linear-gradient(135deg, #f0d58a, #c9a24b); color: #1a1405; font-weight: 700; }
+.gold-btn:hover { filter: brightness(1.08); }
+.ghost-btn { border: 1px solid rgba(227,194,107,.4); color: #e3c26b; }
+.ghost-btn:hover { background: rgba(227,194,107,.1); }
+.shop button:focus-visible, .shop a:focus-visible, .shop input:focus-visible, .shop summary:focus-visible { outline: 2px solid #e3c26b; outline-offset: 2px; }
+
+/* ===== Koin logo 3D (diputar lewat JS: geser dengan mouse / jari) ===== */
+.coin-scene { perspective: 1100px; user-select: none; -webkit-user-select: none; }
+.coin { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.coin-face { position: absolute; inset: 0; border-radius: 9999px; overflow: hidden; backface-visibility: hidden; }
+.coin-face img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.coin-edge { position: absolute; inset: 0; border-radius: 9999px; background: linear-gradient(#f0d58a, #9a7424); }
+.coin-glow { position: absolute; inset: 8%; border-radius: 9999px; background: radial-gradient(circle, rgba(227,194,107,.45), transparent 70%); filter: blur(30px); }
+.coin-shadow { position: absolute; left: 15%; right: 15%; bottom: -26px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(14px); }
+
+@keyframes sheetin { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.sheet-in { animation: sheetin .25s ease-out; }
+@keyframes popin { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pop-in { animation: popin .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sheet-in, .pop-in { animation: none; } }
+
+/* ===== Cetak invoice ===== */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
+  .no-print { display: none !important; }
+}
+
+/* ======================================================================
+   TEMA ADMIN: CYBER NEON  (aktif lewat class "cyber" di App.jsx)
+   Hapus class "cyber" di App.jsx untuk kembali ke tampilan terang.
+   ====================================================================== */
+.cyber {
+  min-height: 100vh; color: #cfeaf5; font-family: 'Manrope', system-ui, sans-serif;
+  background-color: #050b14;
+  background-image:
+    radial-gradient(800px 420px at 92% -8%, rgba(0,255,225,.11), transparent 70%),
+    radial-gradient(700px 420px at -8% 30%, rgba(168,85,247,.11), transparent 70%),
+    linear-gradient(rgba(0,255,225,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,225,.035) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+:where(.cyber) * { border-color: rgba(0,255,225,.16); }
+.cyber h1 { font-family: 'Orbitron', system-ui, sans-serif; letter-spacing: .02em; color: #fff; text-shadow: 0 0 18px rgba(0,255,225,.35); }
+.cyber input, .cyber select, .cyber textarea { color-scheme: dark; }
+.cyber ::placeholder { color: #5f8196; }
+.cyber option { background: #0a1626; color: #e8f9ff; }
+.cyber .focus\:ring-cyan-500:focus { --tw-ring-color: #22e5ff; }
+.cyber ::-webkit-scrollbar { width: 10px; height: 10px; }
+.cyber ::-webkit-scrollbar-thumb { background: #16405a; border-radius: 8px; }
+.cyber ::-webkit-scrollbar-track { background: transparent; }
+
+/* permukaan */
+.cyber .bg-white { background-color: #0a1626; }
+.cyber .bg-slate-50 { background-color: #0c1c30; }
+.cyber .bg-slate-100 { background-color: #112741; }
+.cyber .bg-slate-200 { background-color: #1b3553; }
+.cyber .hover\:bg-slate-100:hover { background-color: #14304d; }
+.cyber .border-slate-200 { border-color: rgba(0,255,225,.24); }
+.cyber .bg-black\/50 { background-color: rgba(2,8,16,.78); backdrop-filter: blur(4px); }
+.cyber .shadow-sm { box-shadow: 0 0 0 1px rgba(0,255,225,.12), 0 10px 30px rgba(0,0,0,.45); }
+.cyber .hover\:shadow-md:hover { box-shadow: 0 0 0 1px rgba(0,255,225,.4), 0 0 24px rgba(0,255,225,.18); }
+.cyber aside img, .cyber header img { box-shadow: 0 0 22px rgba(0,255,225,.45); }
+
+/* teks */
+.cyber .text-slate-800, .cyber .text-slate-700 { color: #e8f9ff; }
+.cyber .text-slate-600 { color: #b6d3e2; }
+.cyber .text-slate-500 { color: #8fb0c4; }
+.cyber .text-slate-400 { color: #6f93a8; }
+.cyber .text-teal-700, .cyber .text-teal-600 { color: #2dffd0; }
+.cyber .text-cyan-600, .cyber .text-cyan-700 { color: #22e5ff; }
+.cyber .text-blue-600, .cyber .text-blue-700 { color: #7dd3fc; }
+.cyber .text-green-700, .cyber .text-green-600 { color: #4dff9b; }
+.cyber .text-orange-700, .cyber .text-orange-600, .cyber .text-orange-500 { color: #ffa94d; }
+.cyber .text-red-700, .cyber .text-red-600, .cyber .text-red-500 { color: #ff6b8b; }
+.cyber .text-amber-700, .cyber .text-yellow-700, .cyber .text-yellow-800 { color: #ffd166; }
+
+/* tombol utama */
+.cyber .bg-cyan-600, .cyber .hover\:bg-cyan-700:hover { background: linear-gradient(135deg, #00e5ff, #00ffa3); color: #00131a; font-weight: 700; }
+.cyber .bg-cyan-600 { box-shadow: 0 0 18px rgba(0,255,200,.3); }
+.cyber .hover\:bg-cyan-700:hover { filter: brightness(1.1); }
+.cyber .bg-teal-600 { background: #00d1ad; color: #00131a; }
+.cyber .bg-teal-600\/90 { background: rgba(0,209,173,.92); color: #00131a; }
+.cyber .bg-teal-500 { background: #00e0b8; }
+.cyber .bg-orange-400 { background: #ff9f1c; }
+.cyber .bg-red-500, .cyber .bg-red-600 { background: #ff3b6b; color: #fff; }
+
+/* lencana pastel menjadi neon transparan */
+.cyber .bg-blue-100, .cyber .bg-cyan-100, .cyber .bg-cyan-50 { background: rgba(34,211,238,.16); }
+.cyber .bg-yellow-100 { background: rgba(250,204,21,.16); }
+.cyber .bg-orange-100, .cyber .bg-orange-50 { background: rgba(251,146,60,.16); }
+.cyber .bg-green-100, .cyber .bg-green-50 { background: rgba(34,255,136,.14); }
+.cyber .bg-red-100, .cyber .bg-red-50 { background: rgba(255,59,107,.16); }
+.cyber .bg-amber-100, .cyber .bg-amber-50 { background: rgba(255,184,0,.16); }
+.cyber .bg-teal-50 { background: rgba(0,255,200,.10); }
+.cyber .border-teal-300, .cyber .border-cyan-300 { border-color: rgba(0,255,225,.5); }
+
+/* grafik */
+.cyber .recharts-text, .cyber .recharts-cartesian-axis-tick-value { fill: #8fb0c4; }
+.cyber .recharts-cartesian-grid line { stroke: rgba(0,255,225,.12); }
+.cyber .recharts-default-tooltip { background: #0a1626 !important; border: 1px solid rgba(0,255,225,.35) !important; }
+.cyber .recharts-legend-item-text { color: #cfeaf5 !important; }
+
+/* ===== komponen kartu batch ===== */
+.cy-mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+.cy-title { font-family: 'Orbitron', system-ui, sans-serif; }
+.cy-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid rgba(0,255,225,.16);
+  background: linear-gradient(180deg, #0b1a2c, #07111f); box-shadow: 0 12px 34px rgba(0,0,0,.5); transition: box-shadow .2s, border-color .2s; }
+.cy-card:hover { border-color: color-mix(in srgb, var(--accent, #22e5ff) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #22e5ff) 35%, transparent), 0 0 30px color-mix(in srgb, var(--accent, #22e5ff) 20%, transparent); }
+.cy-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent, #22e5ff); box-shadow: 0 0 18px var(--accent, #22e5ff); }
+.cy-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px); }
+.cy-card > * { position: relative; z-index: 1; }
+.cy-stat { background: rgba(255,255,255,.03); border: 1px solid rgba(0,255,225,.12); border-radius: 12px; padding: 10px 12px; }
+.cy-led { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; animation: cyblink 1.8s ease-in-out infinite; }
+@keyframes cyblink { 50% { opacity: .35; } }
+.cy-btn { display: inline-flex; align-items: center; gap: 6px; padding: .5rem .85rem; border-radius: 10px; font-size: .85rem; color: #bff6ff;
+  border: 1px solid rgba(0,255,225,.28); background: rgba(0,255,225,.04); transition: .15s; }
+.cy-btn:hover { background: rgba(0,255,225,.12); box-shadow: 0 0 14px rgba(0,255,225,.3); color: #fff; }
+.cy-btn.pri { border-color: #22e5ff; color: #22e5ff; }
+.cy-btn.danger { border-color: rgba(255,59,107,.5); color: #ff6b8b; }
+.cy-btn.danger:hover { background: rgba(255,59,107,.12); box-shadow: 0 0 14px rgba(255,59,107,.35); }
+@media (prefers-reduced-motion: reduce) { .cy-led { animation: none; } }
