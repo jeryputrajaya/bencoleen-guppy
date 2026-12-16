@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import GuppyCatalog from './components/GuppyCatalog';
@@ -27,7 +28,6 @@ const ACCOUNTS = DEMO_MODE
   : defaultAccounts();
 
 export default function App() {
-  const [page, setPage] = useState('dashboard');
   const [full, setFull] = useState(false);
   const [session, setSession] = useStore('bg_session', null);
   const [seller, setSeller] = useStore('bg_seller', null);
@@ -52,10 +52,8 @@ export default function App() {
   }, []);
 
   const backupData = { strains, batches, tx, care, orders, users, settings, accounts, debts };
-  const logout = () => {
-    setSession(null);
-    setPage('dashboard');
-  };
+  // Keluar cukup menghapus sesi: Routes di bawah otomatis mengarahkan ke /login
+  const logout = () => setSession(null);
   const changePw = async () => {
     const old = prompt('Password lama:');
     if (old === null) return;
@@ -111,39 +109,57 @@ export default function App() {
     </>
   );
 
+  // Belum login: semua alamat diarahkan ke /login
   if (!session) {
     return (
       <>
         {notices}
-        <Login
-          seller={seller}
-          users={users}
-          setUsers={setUsers}
-          onLogin={setSession}
-          needSetup={!DEMO_MODE && !seller}
-          onSetup={async (pw) => {
-            setSeller({ pw: await hash(pw) });
-            setSession({ role: 'seller', id: 'admin', name: 'Penjual' });
-          }}
-          demo={DEMO_MODE}
-          onResetDemo={resetDemo}
-        />
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <Login
+                seller={seller}
+                users={users}
+                setUsers={setUsers}
+                onLogin={setSession}
+                needSetup={!DEMO_MODE && !seller}
+                onSetup={async (pw) => {
+                  setSeller({ pw: await hash(pw) });
+                  setSession({ role: 'seller', id: 'admin', name: 'Penjual' });
+                }}
+                demo={DEMO_MODE}
+                onResetDemo={resetDemo}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
       </>
     );
   }
+  // Customer: hanya boleh ke /toko. Alamat lain (termasuk /admin) dikembalikan ke /toko
   if (session.role === 'customer') {
     return (
       <>
         {notices}
-        <CustomerApp
-          session={session}
-          strains={strains}
-          batches={batches}
-          orders={orders}
-          setOrders={setOrders}
-          settings={settings}
-          onLogout={logout}
-        />
+        <Routes>
+          <Route
+            path="/toko/:tab?"
+            element={
+              <CustomerApp
+                session={session}
+                strains={strains}
+                batches={batches}
+                orders={orders}
+                setOrders={setOrders}
+                settings={settings}
+                onLogout={logout}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/toko" replace />} />
+        </Routes>
       </>
     );
   }
@@ -153,8 +169,6 @@ export default function App() {
     <div className="min-h-screen cyber">
       {notices}
       <Sidebar
-        page={page}
-        setPage={setPage}
         onLogout={logout}
         onChangePw={changePw}
         newOrders={newOrders}
@@ -164,28 +178,53 @@ export default function App() {
         onRestore={onRestore}
       />
       <main className="md:ml-60 p-4 pb-24 md:pb-6 max-w-6xl">
-        {page === 'dashboard' && <Dashboard batches={batches} tx={tx} orders={orders} accounts={accounts} />}
-        {page === 'katalog' && <GuppyCatalog strains={strains} setStrains={setStrains} batches={batches} />}
-        {page === 'batch' && <BatchManager batches={batches} setBatches={setBatches} strains={strains} />}
-        {page === 'pesanan' && (
-          <Orders orders={orders} setOrders={setOrders} accounts={accounts} tx={tx} setTx={setTx} settings={settings} />
-        )}
-        {page === 'pelanggan' && <Customers users={users} orders={orders} />}
-        {page === 'perawatan' && <CareSchedule batches={batches} care={care} setCare={setCare} />}
-        {page === 'keuangan' && (
-          <FinanceManager
-            tx={tx}
-            setTx={setTx}
-            accounts={accounts}
-            setAccounts={setAccounts}
-            debts={debts}
-            setDebts={setDebts}
-            orders={orders}
-            strains={strains}
-            batches={batches}
+        <Routes>
+          <Route
+            path="/admin/dashboard"
+            element={<Dashboard batches={batches} tx={tx} orders={orders} accounts={accounts} />}
           />
-        )}
-        {page === 'pengaturan' && <Settings settings={settings} setSettings={setSettings} />}
+          <Route
+            path="/admin/katalog"
+            element={<GuppyCatalog strains={strains} setStrains={setStrains} batches={batches} />}
+          />
+          <Route
+            path="/admin/batch"
+            element={<BatchManager batches={batches} setBatches={setBatches} strains={strains} />}
+          />
+          <Route
+            path="/admin/pesanan"
+            element={
+              <Orders
+                orders={orders}
+                setOrders={setOrders}
+                accounts={accounts}
+                tx={tx}
+                setTx={setTx}
+                settings={settings}
+              />
+            }
+          />
+          <Route path="/admin/pelanggan" element={<Customers users={users} orders={orders} />} />
+          <Route path="/admin/perawatan" element={<CareSchedule batches={batches} care={care} setCare={setCare} />} />
+          <Route
+            path="/admin/keuangan"
+            element={
+              <FinanceManager
+                tx={tx}
+                setTx={setTx}
+                accounts={accounts}
+                setAccounts={setAccounts}
+                debts={debts}
+                setDebts={setDebts}
+                orders={orders}
+                strains={strains}
+                batches={batches}
+              />
+            }
+          />
+          <Route path="/admin/pengaturan" element={<Settings settings={settings} setSettings={setSettings} />} />
+          <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+        </Routes>
       </main>
     </div>
   );

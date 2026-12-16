@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Fish,
@@ -24,17 +25,7 @@ export const NAV = [
   ['keuangan', 'Keuangan', Wallet],
   ['pengaturan', 'Pengaturan', Settings],
 ];
-export default function Sidebar({
-  page,
-  setPage,
-  onBackup,
-  onRestore,
-  onLogout,
-  onChangePw,
-  newOrders,
-  demo,
-  onResetDemo,
-}) {
+export default function Sidebar({ onBackup, onRestore, onLogout, onChangePw, newOrders, demo, onResetDemo }) {
   const f = useRef();
   const badge = (k) =>
     k === 'pesanan' &&
@@ -53,15 +44,17 @@ export default function Sidebar({
         </div>
         <nav className="space-y-1 flex-1">
           {NAV.map(([k, l, I]) => (
-            <button
+            <NavLink
               key={k}
-              onClick={() => setPage(k)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${page === k ? 'bg-cyan-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+              to={'/admin/' + k}
+              className={({ isActive }) =>
+                `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${isActive ? 'bg-cyan-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`
+              }
             >
               <I size={18} />
               {l}
               {badge(k)}
-            </button>
+            </NavLink>
           ))}
         </nav>
         {demo && (
@@ -115,10 +108,12 @@ export default function Sidebar({
       />
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t flex overflow-x-auto">
         {NAV.map(([k, l, I]) => (
-          <button
+          <NavLink
             key={k}
-            onClick={() => setPage(k)}
-            className={`relative flex flex-col items-center py-2 text-[10px] min-w-[68px] shrink-0 flex-1 ${page === k ? 'text-cyan-600 font-semibold' : 'text-slate-500'}`}
+            to={'/admin/' + k}
+            className={({ isActive }) =>
+              `relative flex flex-col items-center py-2 text-[10px] min-w-[68px] shrink-0 flex-1 ${isActive ? 'text-cyan-600 font-semibold' : 'text-slate-500'}`
+            }
           >
             <I size={20} />
             {l}
@@ -127,7 +122,7 @@ export default function Sidebar({
                 {newOrders}
               </span>
             )}
-          </button>
+          </NavLink>
         ))}
       </nav>
     </>

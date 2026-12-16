@@ -69,6 +69,7 @@ src/
 - **Keuangan basis kas.** Saldo akun = saldo awal + pemasukan - pengeluaran +/- transfer. Pesanan yang ditandai lunas otomatis membuat transaksi "Penjualan" dan "Ongkir Diterima".
 - **Kompatibilitas data lama.** `normalizeOrder` mengubah pesanan format lama agar tetap tampil setelah skema berubah.
 - **Tanggal selalu lokal.** Menghindari bug zona waktu yang terjadi bila `toISOString()` (UTC) dipakai untuk tanggal WIB.
+- **Setiap halaman punya alamat (React Router, mode hash).** Contoh: `/#/admin/batch` dan `/#/toko/pesanan`. Tombol Kembali, muat ulang, dan tautan langsung berfungsi. Mode hash dipilih karena GitHub Pages tidak bisa mengarahkan alamat dalam (tanpa `#`) ke aplikasi satu halaman. Alamat dijaga per peran: customer tidak bisa membuka `/admin`, dan yang belum login selalu diarahkan ke `/login`. Catatan: penjagaan ini hanya mengatur tampilan; keamanan sungguhan baru ada setelah backend (Tahap 3).
 - **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan lint (ESLint), pengecekan format (Prettier), tes, dan build di setiap push.
 - **Mulai dari `localStorage`** agar bisa dipakai tanpa server saat usaha baru berjalan, dengan rencana pindah ke backend setelah alur bisnisnya teruji.
 
@@ -78,11 +79,11 @@ src/
 - Login dilakukan di sisi browser. Cukup untuk demo, **belum aman untuk produksi**.
 - Total harga dan stok dihitung di sisi klien.
 - Penyimpanan browser terbatas (sekitar 5 MB); halaman Pengaturan menampilkan perkiraan pemakaian.
-- Belum ada pembayaran otomatis dan belum ada tes otomatis.
+- Belum ada pembayaran otomatis. Tes otomatis baru mencakup logika hitungan (folder `utils`), belum tampilan komponen.
 
 ## Rencana
 
-1. Rapikan kode: React Router, ESLint dan Prettier, tes Vitest, GitHub Actions (lint, tes, build)
+1. Rapikan kode: ~~React Router, ESLint dan Prettier, tes Vitest, GitHub Actions~~ (selesai); tersisa memecah file komponen besar dan merapikan tema cyber menjadi CSS variables
 2. Backend **Supabase**: Auth, Postgres dengan Row Level Security, Storage untuk foto, Realtime untuk pesanan, fungsi server untuk menghitung total pesanan
 3. (Opsional) Integrasi pembayaran Midtrans mode sandbox
 

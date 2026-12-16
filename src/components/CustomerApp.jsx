@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   LogOut,
   ShoppingCart,
@@ -66,8 +67,14 @@ const FAQ = ({ q, children }) => (
   </details>
 );
 
+const TABS = ['toko', 'pesanan', 'panduan'];
+
 export default function CustomerApp({ session, strains, batches, orders, setOrders, settings, onLogout }) {
-  const [tab, setTab] = useState('toko');
+  // Tab diambil dari alamat: /toko, /toko/pesanan, /toko/panduan
+  const { tab: tabParam } = useParams();
+  const navigate = useNavigate();
+  const tab = tabParam || 'toko';
+  const setTab = (k) => navigate(k === 'toko' ? '/toko' : '/toko/' + k);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('default');
@@ -220,6 +227,8 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
       {label}
     </button>
   );
+
+  if (!TABS.includes(tab)) return <Navigate to="/toko" replace />;
 
   return (
     <div className="shop min-h-screen pb-16">
