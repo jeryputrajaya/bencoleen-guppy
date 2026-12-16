@@ -5,7 +5,7 @@ import Dashboard from './components/Dashboard';
 import GuppyCatalog from './components/GuppyCatalog';
 import BatchManager from './components/BatchManager';
 import CareSchedule from './components/CareSchedule';
-import FinanceManager from './components/FinanceManager';
+import FinanceManager from './components/finance/FinanceManager';
 import Orders from './components/Orders';
 import Customers from './components/Customers';
 import Settings from './components/Settings';

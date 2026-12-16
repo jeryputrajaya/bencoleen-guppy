@@ -61,6 +61,7 @@ src/
   config.js               mode demo dan konfigurasi
   utils/                  storage (hook localStorage, kompresi foto, tanggal), finance, orders, auth
   components/             halaman admin, toko customer, checkout, editor foto, koin 3D, dll.
+  components/finance/     halaman Keuangan dipecah: kerangka + satu file per tab + jendela isian
 .github/workflows/        deploy demo ke GitHub Pages
 ```
 
@@ -70,7 +71,8 @@ src/
 - **Kompatibilitas data lama.** `normalizeOrder` mengubah pesanan format lama agar tetap tampil setelah skema berubah.
 - **Tanggal selalu lokal.** Menghindari bug zona waktu yang terjadi bila `toISOString()` (UTC) dipakai untuk tanggal WIB.
 - **Setiap halaman punya alamat (React Router, mode hash).** Contoh: `/#/admin/batch` dan `/#/toko/pesanan`. Tombol Kembali, muat ulang, dan tautan langsung berfungsi. Mode hash dipilih karena GitHub Pages tidak bisa mengarahkan alamat dalam (tanpa `#`) ke aplikasi satu halaman. Alamat dijaga per peran: customer tidak bisa membuka `/admin`, dan yang belum login selalu diarahkan ke `/login`. Catatan: penjagaan ini hanya mengatur tampilan; keamanan sungguhan baru ada setelah backend (Tahap 3).
-- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan lint (ESLint), pengecekan format (Prettier), tes, dan build di setiap push.
+- **Logika dipisah dari tampilan.** Hitungan laporan keuangan (total per kategori, margin per strain, arus kas, koreksi saldo) berada di `utils/finance.js` sebagai fungsi murni, sedangkan komponen di `components/finance/` hanya menampilkan. Hasilnya mudah diuji dan file tidak lagi sepanjang 800 baris.
+- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, laporan keuangan, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan lint (ESLint), pengecekan format (Prettier), tes, dan build di setiap push.
 - **Mulai dari `localStorage`** agar bisa dipakai tanpa server saat usaha baru berjalan, dengan rencana pindah ke backend setelah alur bisnisnya teruji.
 
 ## Keterbatasan (jujur)
