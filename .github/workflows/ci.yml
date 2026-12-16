@@ -1,0 +1,25 @@
+name: CI
+
+# Berjalan otomatis setiap ada push atau pull request ke main.
+# Tugasnya: memastikan tes lulus dan aplikasi bisa di-build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:demo

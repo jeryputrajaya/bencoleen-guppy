@@ -1,5 +1,7 @@
 # BENCOLEEN GUPPY
 
+[![CI](https://github.com/jeryputrajaya/bencoleen-guppy/actions/workflows/ci.yml/badge.svg)](https://github.com/jeryputrajaya/bencoleen-guppy/actions/workflows/ci.yml)
+
 > **EN:** A web app for a real small business (a guppy breeder in Bengkulu, Indonesia): storefront for customers plus a full admin panel for batches, orders, payments and bookkeeping. Built with React, Vite and Tailwind. Currently front-end only (data in `localStorage`); a Supabase backend is the next milestone.
 
 Aplikasi web untuk **usaha pribadi budidaya guppy BENCOLEEN GUPPY (Bengkulu)**. Terdiri dari toko untuk customer dan panel admin untuk mengelola katalog, batch kelahiran, pesanan, pembayaran, dan keuangan.
@@ -39,6 +41,7 @@ Prasyarat: Node.js (LTS) dan npm.
 npm install
 npm run dev          # mode normal (data kosong, penjual membuat password saat pertama masuk)
 npm run dev:demo     # mode demo di http://localhost:5174 (data contoh + akun demo)
+npm test             # jalankan tes otomatis (Vitest)
 npm run build:demo   # build versi demo untuk deploy
 ```
 
@@ -62,6 +65,7 @@ src/
 - **Keuangan basis kas.** Saldo akun = saldo awal + pemasukan - pengeluaran +/- transfer. Pesanan yang ditandai lunas otomatis membuat transaksi "Penjualan" dan "Ongkir Diterima".
 - **Kompatibilitas data lama.** `normalizeOrder` mengubah pesanan format lama agar tetap tampil setelah skema berubah.
 - **Tanggal selalu lokal.** Menghindari bug zona waktu yang terjadi bila `toISOString()` (UTC) dipakai untuk tanggal WIB.
+- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan tes dan build di setiap push.
 - **Mulai dari `localStorage`** agar bisa dipakai tanpa server saat usaha baru berjalan, dengan rencana pindah ke backend setelah alur bisnisnya teruji.
 
 ## Keterbatasan (jujur)
