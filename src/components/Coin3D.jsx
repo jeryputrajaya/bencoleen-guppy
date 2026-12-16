@@ -21,7 +21,8 @@ export default function Coin3D({ size = 260, thickness = 16 }) {
         s.rx += (-10 - s.rx) * 0.06;
       }
       if (coin.current) coin.current.style.transform = `rotateX(${s.rx}deg) rotateY(${s.ang}deg)`;
-      if (shadow.current) shadow.current.style.transform = `scaleX(${0.25 + 0.75 * Math.abs(Math.cos((s.ang * Math.PI) / 180))})`;
+      if (shadow.current)
+        shadow.current.style.transform = `scaleX(${0.25 + 0.75 * Math.abs(Math.cos((s.ang * Math.PI) / 180))})`;
       raf = requestAnimationFrame(tick);
     };
     tick();
@@ -30,14 +31,20 @@ export default function Coin3D({ size = 260, thickness = 16 }) {
 
   const down = (e) => {
     const s = st.current;
-    s.drag = true; s.x = e.clientX; s.y = e.clientY; s.t = performance.now();
+    s.drag = true;
+    s.x = e.clientX;
+    s.y = e.clientY;
+    s.t = performance.now();
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e) => {
     const s = st.current;
     if (!s.drag) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    s.x = e.clientX; s.y = e.clientY; s.t = performance.now();
+    const dx = e.clientX - s.x,
+      dy = e.clientY - s.y;
+    s.x = e.clientX;
+    s.y = e.clientY;
+    s.t = performance.now();
     s.ang += dx * 0.9;
     s.vel = Math.max(-40, Math.min(40, dx * 0.9));
     s.rx = Math.max(-40, Math.min(40, s.rx - dy * 0.5));
@@ -51,14 +58,27 @@ export default function Coin3D({ size = 260, thickness = 16 }) {
   const layers = Array.from({ length: thickness }, (_, i) => i - thickness / 2 + 0.5);
   return (
     <div className="flex flex-col items-center">
-      <div className="relative cursor-grab active:cursor-grabbing" style={{ width: size, height: size, touchAction: 'pan-y' }}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDragStart={(e) => e.preventDefault()}>
+      <div
+        className="relative cursor-grab active:cursor-grabbing"
+        style={{ width: size, height: size, touchAction: 'pan-y' }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onDragStart={(e) => e.preventDefault()}
+      >
         <div className="coin-glow" />
         <div className="coin-scene w-full h-full">
           <div className="coin" ref={coin}>
-            <div className="coin-face" style={{ transform: `translateZ(${thickness / 2}px)` }}><img src={LOGO} alt="BENCOLEEN GUPPY" draggable={false} /></div>
-            {layers.map((z) => <div key={z} className="coin-edge" style={{ transform: `translateZ(${z}px)` }} />)}
-            <div className="coin-face" style={{ transform: `rotateY(180deg) translateZ(${thickness / 2}px)` }}><img src={LOGO} alt="" draggable={false} /></div>
+            <div className="coin-face" style={{ transform: `translateZ(${thickness / 2}px)` }}>
+              <img src={LOGO} alt="BENCOLEEN GUPPY" draggable={false} />
+            </div>
+            {layers.map((z) => (
+              <div key={z} className="coin-edge" style={{ transform: `translateZ(${z}px)` }} />
+            ))}
+            <div className="coin-face" style={{ transform: `rotateY(180deg) translateZ(${thickness / 2}px)` }}>
+              <img src={LOGO} alt="" draggable={false} />
+            </div>
           </div>
         </div>
         <div className="coin-shadow" ref={shadow} />

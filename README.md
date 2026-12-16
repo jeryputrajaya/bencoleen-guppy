@@ -16,12 +16,14 @@ Gunakan tombol **"Coba sebagai Penjual"** atau **"Coba sebagai Customer"** di ha
 ## Fitur
 
 **Toko (customer)**
+
 - Katalog strain dengan kartu 3D, favorit, pencarian, filter dan urutan harga
 - Keranjang, checkout (ongkir, kupon, metode pembayaran), instruksi bayar dan unggah bukti
 - Status pesanan, invoice yang bisa dicetak, "pesan lagi", panduan, pilihan ukuran huruf
 - Logo 3D interaktif (bisa diputar dengan drag) tanpa library 3D
 
 **Panel admin (penjual)**
+
 - Katalog strain dengan editor foto (potong, zoom, geser, kompres otomatis lewat Canvas)
 - Batch kelahiran: umur rinci ("2 minggu 3 hari"), survival rate, sortir, status otomatis
 - Pesanan: verifikasi pembayaran, alur status, resi, invoice, pembayaran lunas otomatis tercatat di keuangan
@@ -42,6 +44,8 @@ npm install
 npm run dev          # mode normal (data kosong, penjual membuat password saat pertama masuk)
 npm run dev:demo     # mode demo di http://localhost:5174 (data contoh + akun demo)
 npm test             # jalankan tes otomatis (Vitest)
+npm run lint         # periksa kode dengan ESLint
+npm run format       # rapikan gaya penulisan dengan Prettier
 npm run build:demo   # build versi demo untuk deploy
 ```
 
@@ -65,7 +69,7 @@ src/
 - **Keuangan basis kas.** Saldo akun = saldo awal + pemasukan - pengeluaran +/- transfer. Pesanan yang ditandai lunas otomatis membuat transaksi "Penjualan" dan "Ongkir Diterima".
 - **Kompatibilitas data lama.** `normalizeOrder` mengubah pesanan format lama agar tetap tampil setelah skema berubah.
 - **Tanggal selalu lokal.** Menghindari bug zona waktu yang terjadi bila `toISOString()` (UTC) dipakai untuk tanggal WIB.
-- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan tes dan build di setiap push.
+- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan lint (ESLint), pengecekan format (Prettier), tes, dan build di setiap push.
 - **Mulai dari `localStorage`** agar bisa dipakai tanpa server saat usaha baru berjalan, dengan rencana pindah ke backend setelah alur bisnisnya teruji.
 
 ## Keterbatasan (jujur)

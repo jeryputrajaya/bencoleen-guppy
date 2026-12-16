@@ -49,7 +49,12 @@ describe('invoiceNo', () => {
 
 describe('itemsText', () => {
   it('menggabungkan item', () => {
-    const o = { items: [{ strain: 'AFR', qty: 2 }, { strain: 'BGR', qty: 1 }] };
+    const o = {
+      items: [
+        { strain: 'AFR', qty: 2 },
+        { strain: 'BGR', qty: 1 },
+      ],
+    };
     expect(itemsText(o)).toBe('AFR x2, BGR x1');
   });
 });

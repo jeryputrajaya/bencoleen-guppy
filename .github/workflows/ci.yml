@@ -1,7 +1,7 @@
 name: CI
 
 # Berjalan otomatis setiap ada push atau pull request ke main.
-# Tugasnya: memastikan tes lulus dan aplikasi bisa di-build.
+# Tugasnya: memeriksa kode (ESLint), gaya penulisan (Prettier), tes, dan build.
 on:
   push:
     branches: [main]
@@ -20,6 +20,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run build
       - run: npm run build:demo

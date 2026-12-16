@@ -11,13 +11,24 @@ export default function TiltCard({ children, className = '' }) {
     ref.current.style.setProperty('--gx', `${(x + 0.5) * 100}%`);
     ref.current.style.setProperty('--gy', `${(y + 0.5) * 100}%`);
   };
-  const leave = () => { ref.current.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)'; };
+  const leave = () => {
+    ref.current.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
+  };
   return (
-    <div ref={ref} onMouseMove={move} onMouseLeave={leave}
-      className={`group relative transition-transform duration-200 will-change-transform ${className}`} style={{ transformStyle: 'preserve-3d' }}>
+    <div
+      ref={ref}
+      onMouseMove={move}
+      onMouseLeave={leave}
+      className={`group relative transition-transform duration-200 will-change-transform ${className}`}
+      style={{ transformStyle: 'preserve-3d' }}
+    >
       {children}
-      <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ background: 'radial-gradient(circle at var(--gx,50%) var(--gy,50%), rgba(255,255,255,.16), transparent 55%)' }} />
+      <div
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"
+        style={{
+          background: 'radial-gradient(circle at var(--gx,50%) var(--gy,50%), rgba(255,255,255,.16), transparent 55%)',
+        }}
+      />
     </div>
   );
 }

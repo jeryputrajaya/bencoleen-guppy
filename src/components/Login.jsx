@@ -7,12 +7,23 @@ import { Field, inp, btn } from './ui';
 
 const LOGO = import.meta.env.BASE_URL + 'logo.png';
 
+// Dideklarasikan di luar Login agar tidak dibuat ulang setiap render
+const Head = () => (
+  <div className="text-center mb-5">
+    <img src={LOGO} alt="BENCOLEEN GUPPY" className="w-28 h-28 mx-auto rounded-full shadow-lg mb-2" />
+    <h1 className="font-extrabold text-teal-700 text-xl">BENCOLEEN GUPPY</h1>
+  </div>
+);
+
 export default function Login({ seller, users, setUsers, onLogin, needSetup, onSetup, demo, onResetDemo }) {
   const [role, setRole] = useState('customer');
   const [mode, setMode] = useState('masuk');
   const [f, setF] = useState({ name: '', username: '', password: '', password2: '' });
   const [err, setErr] = useState('');
-  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(''); };
+  const set = (k) => (e) => {
+    setF({ ...f, [k]: e.target.value });
+    setErr('');
+  };
 
   const attempt = async (r, username, password, m) => {
     const h = await hash(password);
@@ -34,8 +45,17 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
     if (!u) return setErr('Username atau password salah');
     onLogin({ role: 'customer', id: u.id, name: u.name });
   };
-  const submit = (e) => { e.preventDefault(); attempt(role, f.username, f.password, mode); };
-  const quick = (r) => attempt(r, r === 'seller' ? 'admin' : DEMO_CUSTOMER.username, r === 'seller' ? DEMO_ADMIN_PASS : DEMO_CUSTOMER.pass, 'masuk');
+  const submit = (e) => {
+    e.preventDefault();
+    attempt(role, f.username, f.password, mode);
+  };
+  const quick = (r) =>
+    attempt(
+      r,
+      r === 'seller' ? 'admin' : DEMO_CUSTOMER.username,
+      r === 'seller' ? DEMO_ADMIN_PASS : DEMO_CUSTOMER.pass,
+      'masuk',
+    );
   const setup = (e) => {
     e.preventDefault();
     if (f.password.length < 6) return setErr('Password minimal 6 karakter');
@@ -43,21 +63,20 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
     onSetup(f.password);
   };
 
-  const Head = () => (
-    <div className="text-center mb-5">
-      <img src={LOGO} alt="BENCOLEEN GUPPY" className="w-28 h-28 mx-auto rounded-full shadow-lg mb-2" />
-      <h1 className="font-extrabold text-teal-700 text-xl">BENCOLEEN GUPPY</h1>
-    </div>
-  );
-
   if (needSetup) {
     return (
       <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-cyan-50 to-teal-100">
         <form onSubmit={setup} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
           <Head />
-          <p className="text-sm text-slate-600 mb-4 text-center">Pengaturan awal: buat password untuk akun penjual (username: <b>admin</b>).</p>
-          <Field label="Password baru (min. 6 karakter)"><input type="password" className={inp} value={f.password} onChange={set('password')} /></Field>
-          <Field label="Ulangi password"><input type="password" className={inp} value={f.password2} onChange={set('password2')} /></Field>
+          <p className="text-sm text-slate-600 mb-4 text-center">
+            Pengaturan awal: buat password untuk akun penjual (username: <b>admin</b>).
+          </p>
+          <Field label="Password baru (min. 6 karakter)">
+            <input type="password" className={inp} value={f.password} onChange={set('password')} />
+          </Field>
+          <Field label="Ulangi password">
+            <input type="password" className={inp} value={f.password2} onChange={set('password2')} />
+          </Field>
           {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
           <button className={btn + ' w-full justify-center'}>Simpan dan masuk</button>
         </form>
@@ -66,35 +85,88 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
   }
 
   const tab = (r, label, I) => (
-    <button type="button" onClick={() => { setRole(r); setMode('masuk'); setErr(''); }}
-      className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium ${role === r ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-      <I size={16} />{label}
+    <button
+      type="button"
+      onClick={() => {
+        setRole(r);
+        setMode('masuk');
+        setErr('');
+      }}
+      className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium ${role === r ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+    >
+      <I size={16} />
+      {label}
     </button>
   );
   return (
     <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-cyan-50 to-teal-100">
       <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
         <Head />
-        <div className="flex gap-2 mb-4">{tab('customer', 'Customer', User)}{tab('seller', 'Penjual', Store)}</div>
-        {role === 'customer' && mode === 'daftar' && <Field label="Nama Lengkap"><input className={inp} value={f.name} onChange={set('name')} /></Field>}
-        <Field label="Username"><input className={inp} value={f.username} onChange={set('username')} autoCapitalize="none" placeholder={role === 'seller' ? 'admin' : ''} /></Field>
-        <Field label="Password"><input type="password" className={inp} value={f.password} onChange={set('password')} /></Field>
+        <div className="flex gap-2 mb-4">
+          {tab('customer', 'Customer', User)}
+          {tab('seller', 'Penjual', Store)}
+        </div>
+        {role === 'customer' && mode === 'daftar' && (
+          <Field label="Nama Lengkap">
+            <input className={inp} value={f.name} onChange={set('name')} />
+          </Field>
+        )}
+        <Field label="Username">
+          <input
+            className={inp}
+            value={f.username}
+            onChange={set('username')}
+            autoCapitalize="none"
+            placeholder={role === 'seller' ? 'admin' : ''}
+          />
+        </Field>
+        <Field label="Password">
+          <input type="password" className={inp} value={f.password} onChange={set('password')} />
+        </Field>
         {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
-        <button className={btn + ' w-full justify-center'}>{role === 'customer' && mode === 'daftar' ? 'Daftar' : 'Masuk'}</button>
+        <button className={btn + ' w-full justify-center'}>
+          {role === 'customer' && mode === 'daftar' ? 'Daftar' : 'Masuk'}
+        </button>
         {role === 'customer' && (
-          <button type="button" className="w-full text-sm text-cyan-700 mt-3" onClick={() => { setMode(mode === 'masuk' ? 'daftar' : 'masuk'); setErr(''); }}>
+          <button
+            type="button"
+            className="w-full text-sm text-cyan-700 mt-3"
+            onClick={() => {
+              setMode(mode === 'masuk' ? 'daftar' : 'masuk');
+              setErr('');
+            }}
+          >
             {mode === 'masuk' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
           </button>
         )}
         {demo && (
           <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-2">
-            <div><b>Mode demo.</b> Data contoh hanya tersimpan di browser Anda.</div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => quick('seller')} className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold">Coba sebagai Penjual</button>
-              <button type="button" onClick={() => quick('customer')} className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold">Coba sebagai Customer</button>
+            <div>
+              <b>Mode demo.</b> Data contoh hanya tersimpan di browser Anda.
             </div>
-            <div>Penjual: <code>admin</code> / <code>{DEMO_ADMIN_PASS}</code> · Customer: <code>{DEMO_CUSTOMER.username}</code> / <code>{DEMO_CUSTOMER.pass}</code></div>
-            <button type="button" className="underline" onClick={onResetDemo}>Reset data demo</button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => quick('seller')}
+                className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold"
+              >
+                Coba sebagai Penjual
+              </button>
+              <button
+                type="button"
+                onClick={() => quick('customer')}
+                className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold"
+              >
+                Coba sebagai Customer
+              </button>
+            </div>
+            <div>
+              Penjual: <code>admin</code> / <code>{DEMO_ADMIN_PASS}</code> · Customer:{' '}
+              <code>{DEMO_CUSTOMER.username}</code> / <code>{DEMO_CUSTOMER.pass}</code>
+            </div>
+            <button type="button" className="underline" onClick={onResetDemo}>
+              Reset data demo
+            </button>
           </div>
         )}
       </form>
