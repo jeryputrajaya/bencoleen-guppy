@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Skull, Scissors, Tag, Trash2, FileDown, Pencil, CalendarDays, MapPin } from 'lucide-react';
 import { uid, today, ageText, ageDays, fmtDate, alive, survival, status, exportCSV } from '../utils/storage';
 import { Modal, Field, inp, btn, SearchBar } from './ui';
+import { useLanguage } from '../i18n/index.jsx';
 
 const NEON = {
   Burayak: '#38bdf8',
@@ -13,6 +14,7 @@ const NEON = {
 const STATUSES = Object.keys(NEON);
 
 export default function BatchManager({ batches, setBatches, strains }) {
+  const { t } = useLanguage();
   const [q, setQ] = useState('');
   const [st, setSt] = useState('');
   const [form, setForm] = useState(null);
@@ -54,10 +56,10 @@ export default function BatchManager({ batches, setBatches, strains }) {
   const save = () => {
     const count = +form.count,
       dead = +form.dead || 0;
-    if (!form.strain.trim()) return alert('Jenis / strain wajib diisi');
-    if (!form.birth) return alert('Tanggal lahir wajib diisi');
-    if (!(count > 0)) return alert('Jumlah lahir harus lebih dari 0');
-    if (dead < 0 || dead > count) return alert('Jumlah mati tidak boleh lebih besar dari jumlah lahir');
+    if (!form.strain.trim()) return alert(t('Jenis / strain wajib diisi'));
+    if (!form.birth) return alert(t('Tanggal lahir wajib diisi'));
+    if (!(count > 0)) return alert(t('Jumlah lahir harus lebih dari 0'));
+    if (dead < 0 || dead > count) return alert(t('Jumlah mati tidak boleh lebih besar dari jumlah lahir'));
     const rec = { ...form, count, dead };
     setBatches(
       form.id
@@ -67,7 +69,7 @@ export default function BatchManager({ batches, setBatches, strains }) {
     setForm(null);
   };
   const mort = (b) => {
-    const n = parseInt(prompt(`Berapa ekor yang mati di ${b.code}? (hidup: ${alive(b)})`, '1'), 10);
+    const n = parseInt(prompt(`${t('Berapa ekor yang mati di')} ${b.code}? (${t('hidup')}: ${alive(b)})`, '1'), 10);
     if (n > 0) upd(b.id, { dead: Math.min(b.count, (b.dead || 0) + n) });
   };
   const saveSort = () => {
@@ -114,20 +116,20 @@ export default function BatchManager({ batches, setBatches, strains }) {
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <div className="cy-mono text-xs tracking-[.25em] text-cyan-600">{'// BATCH_KELAHIRAN'}</div>
-          <h1 className="text-2xl font-bold mt-1">Batch Kelahiran</h1>
+          <div className="cy-mono text-xs tracking-[.25em] text-cyan-600">{t('// BATCH_KELAHIRAN')}</div>
+          <h1 className="text-2xl font-bold mt-1">{t('Batch Kelahiran')}</h1>
           <div className="flex gap-2 mt-2 cy-mono text-xs">
             <span
               className="px-2.5 py-1 rounded-md border"
               style={{ borderColor: 'rgba(0,255,225,.3)', color: '#22e5ff' }}
             >
-              AKTIF {active.length}
+              {t('AKTIF')} {active.length}
             </span>
             <span
               className="px-2.5 py-1 rounded-md border"
               style={{ borderColor: 'rgba(34,255,136,.35)', color: '#22ff88' }}
             >
-              HIDUP {active.reduce((t, b) => t + alive(b), 0)}
+              {t('HIDUP')} {active.reduce((sum, b) => sum + alive(b), 0)}
             </span>
           </div>
         </div>
@@ -138,16 +140,18 @@ export default function BatchManager({ batches, setBatches, strains }) {
           </button>
           <button className={btn} onClick={openNew}>
             <Plus size={16} />
-            Batch baru
+            {t('Batch baru')}
           </button>
         </div>
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
-        <SearchBar value={q} onChange={setQ} placeholder="Cari strain, lokasi, atau kode..." />
+        <SearchBar value={q} onChange={setQ} placeholder={t('Cari strain, lokasi, atau kode...')} />
         <select className={inp + ' !mt-0 sm:!w-auto'} value={st} onChange={(e) => setSt(e.target.value)}>
-          <option value="">Semua status</option>
+          <option value="">{t('Semua status')}</option>
           {STATUSES.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {t(s)}
+            </option>
           ))}
         </select>
       </div>
@@ -177,7 +181,7 @@ export default function BatchManager({ batches, setBatches, strains }) {
                   className="cy-mono shrink-0 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-md border"
                   style={{ color: c, borderColor: c + '66', background: c + '1a' }}
                 >
-                  {s}
+                  {t(s)}
                 </span>
               </div>
 
@@ -187,7 +191,7 @@ export default function BatchManager({ batches, setBatches, strains }) {
               >
                 <div className="flex items-center gap-2 cy-mono text-xs text-slate-400">
                   <CalendarDays size={14} />
-                  LAHIR · {fmtDate(b.birth)}
+                  {t('LAHIR')} · {fmtDate(b.birth)}
                 </div>
                 <div
                   className="cy-title text-3xl font-extrabold mt-1"
@@ -195,7 +199,9 @@ export default function BatchManager({ batches, setBatches, strains }) {
                 >
                   {ageText(b.birth)}
                 </div>
-                <div className="cy-mono text-xs text-slate-400">T+{a} HARI</div>
+                <div className="cy-mono text-xs text-slate-400">
+                  T+{a} {t('HARI')}
+                </div>
                 {!sold && (
                   <>
                     <div className="mt-3 flex gap-[3px]">
@@ -212,12 +218,12 @@ export default function BatchManager({ batches, setBatches, strains }) {
                       ))}
                     </div>
                     <div className="relative flex justify-between cy-mono text-[10px] text-slate-400 mt-1.5">
-                      <span>LAHIR</span>
-                      <span className="absolute left-[33%]">SORTIR 30H</span>
-                      <span>SIAP JUAL 90H</span>
+                      <span>{t('LAHIR')}</span>
+                      <span className="absolute left-[33%]">{t('SORTIR 30H')}</span>
+                      <span>{t('SIAP JUAL 90H')}</span>
                     </div>
                     <div className="text-sm mt-2 text-slate-600">
-                      {a >= 90 ? 'Sudah mencapai umur siap jual' : `Siap jual dalam ${90 - a} hari`}
+                      {a >= 90 ? t('Sudah mencapai umur siap jual') : `${t('Siap jual dalam')} ${90 - a} ${t('hari')}`}
                     </div>
                   </>
                 )}
@@ -225,22 +231,24 @@ export default function BatchManager({ batches, setBatches, strains }) {
 
               <div className="grid grid-cols-3 gap-3 mt-4">
                 <div className="cy-stat">
-                  <Lbl>Hidup</Lbl>
+                  <Lbl>{t('Hidup')}</Lbl>
                   <div className="cy-title text-2xl font-bold text-white mt-0.5">{alive(b)}</div>
-                  <div className="text-xs text-slate-500">dari {b.count} lahir</div>
+                  <div className="text-xs text-slate-500">
+                    {t('dari')} {b.count} {t('lahir')}
+                  </div>
                 </div>
                 <div className="cy-stat">
-                  <Lbl>Mati</Lbl>
+                  <Lbl>{t('Mati')}</Lbl>
                   <div
                     className="cy-title text-2xl font-bold mt-0.5"
                     style={{ color: b.dead > 0 ? '#ff6b8b' : '#fff' }}
                   >
                     {b.dead || 0}
                   </div>
-                  <div className="text-xs text-slate-500">ekor</div>
+                  <div className="text-xs text-slate-500">{t('ekor')}</div>
                 </div>
                 <div className="cy-stat">
-                  <Lbl>Survival</Lbl>
+                  <Lbl>{t('Survival')}</Lbl>
                   <div className="cy-title text-2xl font-bold mt-0.5" style={{ color: svc }}>
                     {sv}%
                   </div>
@@ -256,7 +264,7 @@ export default function BatchManager({ batches, setBatches, strains }) {
               <div className="mt-4 space-y-1.5 text-sm text-slate-600">
                 <div className="flex items-center gap-2">
                   <MapPin size={15} style={{ color: '#ff2bd6' }} className="shrink-0" />
-                  {b.tank || 'Lokasi belum diisi'}
+                  {b.tank || t('Lokasi belum diisi')}
                 </div>
                 <div className="cy-mono text-xs">
                   <span style={{ color: '#38bdf8' }}>♂</span> {b.sire || '-'} <span className="text-slate-400">×</span>{' '}
@@ -265,11 +273,11 @@ export default function BatchManager({ batches, setBatches, strains }) {
                 {b.sorted && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {[
-                      ['Jantan', b.sorted.m],
-                      ['Betina', b.sorted.f],
-                      ['Top', b.sorted.top],
-                      ['Standard', b.sorted.std],
-                      ['Culling', b.sorted.cull],
+                      [t('Jantan'), b.sorted.m],
+                      [t('Betina'), b.sorted.f],
+                      [t('Top'), b.sorted.top],
+                      [t('Standard'), b.sorted.std],
+                      [t('Culling'), b.sorted.cull],
                     ].map(([l, v]) => (
                       <span
                         key={l}
@@ -291,27 +299,29 @@ export default function BatchManager({ batches, setBatches, strains }) {
               <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
                 <button className="cy-btn pri font-semibold" onClick={() => openEdit(b)}>
                   <Pencil size={14} />
-                  Edit
+                  {t('Edit')}
                 </button>
                 <button className="cy-btn" onClick={() => mort(b)}>
                   <Skull size={14} />
-                  Mati
+                  {t('Mati')}
                 </button>
                 <button
                   className="cy-btn"
                   onClick={() => setSort({ id: b.id, v: b.sorted || { m: 0, f: 0, top: 0, std: 0, cull: 0 } })}
                 >
                   <Scissors size={14} />
-                  Sortir
+                  {t('Sortir')}
                 </button>
                 <button className="cy-btn" onClick={() => upd(b.id, { sold: !b.sold })}>
                   <Tag size={14} />
-                  {b.sold ? 'Aktifkan' : 'Terjual'}
+                  {b.sold ? t('Aktifkan') : t('Terjual')}
                 </button>
                 <button
                   className="cy-btn danger ml-auto"
-                  onClick={() => confirm(`Hapus batch ${b.code}?`) && setBatches(batches.filter((x) => x.id !== b.id))}
-                  aria-label="Hapus"
+                  onClick={() =>
+                    confirm(`${t('Hapus batch')} ${b.code}?`) && setBatches(batches.filter((x) => x.id !== b.id))
+                  }
+                  aria-label={t('Hapus')}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -320,18 +330,21 @@ export default function BatchManager({ batches, setBatches, strains }) {
           );
         })}
       </div>
-      {!list.length && <p className="text-sm text-slate-500">Tidak ada batch yang cocok.</p>}
+      {!list.length && <p className="text-sm text-slate-500">{t('Tidak ada batch yang cocok.')}</p>}
 
       {form && (
-        <Modal title={form.id ? `Edit Batch ${form.code}` : 'Input Kelahiran Baru'} onClose={() => setForm(null)}>
-          {F('code', 'Kode batch')}
-          <Field label="Jenis / strain">
+        <Modal
+          title={form.id ? `${t('Edit Batch')} ${form.code}` : t('Input Kelahiran Baru')}
+          onClose={() => setForm(null)}
+        >
+          {F('code', t('Kode batch'))}
+          <Field label={t('Jenis / strain')}>
             <input
               list="strain-list"
               className={inp}
               value={form.strain}
               onChange={(e) => setForm({ ...form, strain: e.target.value })}
-              placeholder="Pilih dari katalog atau ketik baru"
+              placeholder={t('Pilih dari katalog atau ketik baru')}
             />
             <datalist id="strain-list">
               {strains.map((s) => (
@@ -340,33 +353,33 @@ export default function BatchManager({ batches, setBatches, strains }) {
             </datalist>
           </Field>
           <div className="grid grid-cols-2 gap-2">
-            {F('birth', 'Tanggal lahir', 'date')}
-            {F('count', 'Jumlah lahir (ekor)', 'number', { min: 1 })}
-            {form.id && F('dead', 'Jumlah mati (ekor)', 'number', { min: 0 })}
-            {F('sire', 'Indukan jantan')}
-            {F('dam', 'Indukan betina')}
+            {F('birth', t('Tanggal lahir'), 'date')}
+            {F('count', t('Jumlah lahir (ekor)'), 'number', { min: 1 })}
+            {form.id && F('dead', t('Jumlah mati (ekor)'), 'number', { min: 0 })}
+            {F('sire', t('Indukan jantan'))}
+            {F('dam', t('Indukan betina'))}
           </div>
-          {F('tank', 'Lokasi (rak / tank)')}
-          {F('note', 'Catatan')}
+          {F('tank', t('Lokasi (rak / tank)'))}
+          {F('note', t('Catatan'))}
           {form.birth && (
             <p className="text-xs text-slate-500 mb-3">
-              Umur saat ini: <b>{ageText(form.birth)}</b>
+              {t('Umur saat ini:')} <b>{ageText(form.birth)}</b>
             </p>
           )}
           <button className={btn + ' w-full justify-center'} onClick={save}>
-            {form.id ? 'Simpan perubahan' : 'Simpan'}
+            {form.id ? t('Simpan perubahan') : t('Simpan')}
           </button>
         </Modal>
       )}
       {sort && (
-        <Modal title="Sortir Cepat" onClose={() => setSort(null)}>
+        <Modal title={t('Sortir Cepat')} onClose={() => setSort(null)}>
           <div className="grid grid-cols-2 gap-2">
             {[
-              ['m', 'Jantan'],
-              ['f', 'Betina'],
-              ['top', 'Top Grade'],
-              ['std', 'Standard'],
-              ['cull', 'Culling'],
+              ['m', t('Jantan')],
+              ['f', t('Betina')],
+              ['top', t('Top Grade')],
+              ['std', t('Standard')],
+              ['cull', t('Culling')],
             ].map(([k, l]) => (
               <Field key={k} label={l}>
                 <input
@@ -380,7 +393,7 @@ export default function BatchManager({ batches, setBatches, strains }) {
             ))}
           </div>
           <button className={btn + ' w-full justify-center'} onClick={saveSort}>
-            Simpan hasil sortir
+            {t('Simpan hasil sortir')}
           </button>
         </Modal>
       )}

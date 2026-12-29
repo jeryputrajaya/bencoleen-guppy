@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '../i18n/index.jsx';
 
 const LOGO = import.meta.env.BASE_URL + 'logo.png';
 
 // Koin logo 3D. Berputar pelan sendiri; geser dengan mouse/jari untuk memutar 360°
 // (ada momentum, lalu kembali berputar pelan). Geser ke atas/bawah untuk memiringkan.
 export default function Coin3D({ size = 260, thickness = 16 }) {
+  const { t } = useLanguage();
   const coin = useRef();
   const shadow = useRef();
   const st = useRef({ ang: 0, vel: 0, rx: -10, drag: false, x: 0, y: 0, t: 0 });
@@ -83,7 +85,7 @@ export default function Coin3D({ size = 260, thickness = 16 }) {
         </div>
         <div className="coin-shadow" ref={shadow} />
       </div>
-      <p className="mt-9 text-xs text-slate-400">Geser koin untuk memutarnya</p>
+      <p className="mt-9 text-xs text-slate-400">{t('Geser koin untuk memutarnya')}</p>
     </div>
   );
 }

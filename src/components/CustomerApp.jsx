@@ -23,6 +23,8 @@ import PayPanel from './PayPanel';
 import Invoice from './Invoice';
 import CustomerOrderCard from './CustomerOrderCard';
 import { normalizeOrder, invoiceNo, shopWa } from '../utils/orders';
+import { useLanguage, LanguageToggle } from '../i18n/index.jsx';
+import { isSupabaseConfigured, createOrder, recordPaymentProof, validateStock, orderToApp } from '../lib/db';
 
 const LOGO = import.meta.env.BASE_URL + 'logo.png';
 const SIZES = [
@@ -46,17 +48,20 @@ const Overlay = ({ onClose, children, side }) => (
     </div>
   </div>
 );
-const Qty = ({ value, set }) => (
-  <div className="inline-flex items-center rounded-xl border border-white/15">
-    <button className="p-2" onClick={() => set(value - 1)} aria-label="Kurangi">
-      <Minus size={14} />
-    </button>
-    <span className="w-8 text-center text-sm font-semibold">{value}</span>
-    <button className="p-2" onClick={() => set(value + 1)} aria-label="Tambah">
-      <Plus size={14} />
-    </button>
-  </div>
-);
+const Qty = ({ value, set }) => {
+  const { t } = useLanguage();
+  return (
+    <div className="inline-flex items-center rounded-xl border border-white/15">
+      <button className="p-2" onClick={() => set(value - 1)} aria-label={t('Kurangi')}>
+        <Minus size={14} />
+      </button>
+      <span className="w-8 text-center text-sm font-semibold">{value}</span>
+      <button className="p-2" onClick={() => set(value + 1)} aria-label={t('Tambah')}>
+        <Plus size={14} />
+      </button>
+    </div>
+  );
+};
 const FAQ = ({ q, children }) => (
   <details className="shop-panel rounded-xl group">
     <summary className="flex items-center justify-between cursor-pointer p-4 font-semibold list-none">
@@ -70,6 +75,7 @@ const FAQ = ({ q, children }) => (
 const TABS = ['toko', 'pesanan', 'panduan'];
 
 export default function CustomerApp({ session, strains, batches, orders, setOrders, settings, onLogout }) {
+  const { t } = useLanguage();
   // Tab diambil dari alamat: /toko, /toko/pesanan, /toko/panduan
   const { tab: tabParam } = useParams();
   const navigate = useNavigate();
@@ -127,17 +133,17 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
         ? cart.map((c) => (c.id === s.id ? { ...c, qty: c.qty + n } : c))
         : [...cart, { id: s.id, qty: n }],
     );
-    flash(`${s.name} masuk keranjang`);
+    flash(`${s.name} ${t('masuk keranjang')}`);
   };
   const setCartQty = (id, n) =>
     setCart(n <= 0 ? cart.filter((c) => c.id !== id) : cart.map((c) => (c.id === id ? { ...c, qty: n } : c)));
   const share = async (s) => {
-    const text = `${s.name}${price(s) ? ' - ' + rupiah(price(s)) + '/pasang' : ''} di BENCOLEEN GUPPY`;
+    const text = `${s.name}${price(s) ? ' - ' + rupiah(price(s)) + '/' + t('pasang') : ''} ${t('di BENCOLEEN GUPPY')}`;
     try {
       if (navigator.share) await navigator.share({ title: s.name, text, url: location.href });
       else {
         await navigator.clipboard.writeText(text + ' ' + location.href);
-        flash('Tautan disalin');
+        flash(t('Tautan disalin'));
       }
     } catch {
       /* dibatalkan */
@@ -156,7 +162,35 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
   if (sort === 'high') list = [...list].sort((a, b) => price(b) - price(a));
   if (sort === 'stock') list = [...list].sort((a, b) => stock(b.name) - stock(a.name));
 
-  const placeOrder = (d) => {
+  const placeOrder = async (d) => {
+    // Stock guard mirrors the server-side decrement in create_order:
+    // never sell more ready fish than the batches actually hold.
+    const oversold = validateStock(
+      items.map((c) => ({ strain: c.s.name, qty: c.qty })),
+      batches,
+    );
+    if (oversold.length) return flash(t('Stok tidak cukup untuk pesanan ini'));
+    if (isSupabaseConfigured) {
+      const { data, error } = await createOrder({
+        customer: { name: session.name, phone: d.phone, address: d.ship?.pickup ? '' : d.address },
+        shipping: { name: d.ship?.name || '-', feeIdr: d.fee },
+        items: items.map((c) => ({ productId: c.s.id, quantity: c.qty })),
+        discountIdr: d.discount,
+        coupon: d.coupon,
+        paymentMethod: d.pay,
+        paymentStatus: d.pay === 'cod' ? 'COD' : 'Belum bayar',
+        note: d.note,
+      });
+      if (error) return flash(t(error.message?.includes('insufficient stock') ? 'Stok tidak cukup untuk pesanan ini' : 'Pesanan gagal dibuat, coba lagi'));
+      const o = { ...orderToApp(data), customerId: session.id, payMethod: { type: d.pay, label: d.payLabel } };
+      setOrders([...orders, o]);
+      setProfile({ phone: d.phone, address: d.address || profile.address });
+      setCart([]);
+      setNote('');
+      setCoOpen(false);
+      setPayId(o.id);
+      return;
+    }
     const o = {
       id: uid(),
       no: invoiceNo(),
@@ -187,7 +221,9 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
     setCoOpen(false);
     setPayId(o.id);
   };
-  const setProof = (id, proof) =>
+  const setProof = (id, proof) => {
+    const target = orders.find((o) => o.id === id);
+    if (target) recordPaymentProof(id, proof, target.total, target.payMethod?.type);
     setOrders(
       orders.map((o) =>
         o.id === id
@@ -203,9 +239,10 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
           : o,
       ),
     );
+  };
   const reorder = (o) => {
     const added = o.items.filter((i) => strains.find((x) => x.name === i.strain));
-    if (!added.length) return flash('Strain pada pesanan ini sudah tidak ada di katalog');
+    if (!added.length) return flash(t('Strain pada pesanan ini sudah tidak ada di katalog'));
     let next = cart;
     added.forEach((i) => {
       const st = strains.find((x) => x.name === i.strain);
@@ -237,13 +274,13 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
         style={{ background: 'rgba(7,19,31,.85)' }}
       >
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <img src={LOGO} alt="Logo" className="w-10 h-10 rounded-full ring-2 ring-amber-300/50" />
+          <img src={LOGO} alt={t('Logo')} className="w-10 h-10 rounded-full ring-2 ring-amber-300/50" />
           <div className="font-brand font-bold gold-text tracking-wide hidden lg:block">Bencoleen Guppy</div>
           <nav className="flex gap-1">
             {[
-              ['toko', 'Toko'],
-              ['pesanan', `Pesanan (${mine.length})`],
-              ['panduan', 'Panduan'],
+              ['toko', t('Toko')],
+              ['pesanan', `${t('Pesanan')} (${mine.length})`],
+              ['panduan', t('Panduan')],
             ].map(([k, l]) => (
               <button
                 key={k}
@@ -255,17 +292,18 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <LanguageToggle />
             <button
               onClick={() => setProfOpen(true)}
               className="p-2.5 rounded-xl shop-glass"
-              aria-label="Profil dan tampilan"
+              aria-label={t('Profil dan tampilan')}
             >
               <User size={18} />
             </button>
             <button
               onClick={() => setCartOpen(true)}
               className="relative p-2.5 rounded-xl shop-glass"
-              aria-label="Keranjang"
+              aria-label={t('Keranjang')}
             >
               <ShoppingCart size={18} />
               {count > 0 && (
@@ -274,7 +312,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 </span>
               )}
             </button>
-            <button onClick={onLogout} className="p-2.5 rounded-xl shop-glass text-slate-300" aria-label="Keluar">
+            <button onClick={onLogout} className="p-2.5 rounded-xl shop-glass text-slate-300" aria-label={t('Keluar')}>
               <LogOut size={18} />
             </button>
           </div>
@@ -285,36 +323,39 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
         <>
           <section className="max-w-6xl mx-auto px-4 pt-10 pb-6 grid md:grid-cols-2 gap-8 items-center">
             <div>
-              <p className="text-slate-300">Halo, {session.name}</p>
+              <p className="text-slate-300">
+                {t('Halo')}, {session.name}
+              </p>
               <h1 className="font-display font-bold text-4xl md:text-5xl leading-[1.15] mt-2">
-                Guppy pilihan dari Bengkulu, langsung dari kolam kami.
+                {t('Guppy pilihan dari Bengkulu, langsung dari kolam kami.')}
               </h1>
               <p className="mt-5 text-slate-300 max-w-md text-[1.05rem]">
-                Setiap strain dirawat, disortir, dan dipasangkan sendiri. Pilih yang Anda suka, pesan per pasang, dan
-                kami kabari lewat WhatsApp.
+                {t(
+                  'Setiap strain dirawat, disortir, dan dipasangkan sendiri. Pilih yang Anda suka, pesan per pasang, dan kami kabari lewat WhatsApp.',
+                )}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="#koleksi" className="gold-btn rounded-xl px-5 py-3 text-sm inline-flex items-center gap-2">
                   <ArrowDown size={16} />
-                  Lihat koleksi
+                  {t('Lihat koleksi')}
                 </a>
                 <button
                   onClick={() => setCartOpen(true)}
                   className="ghost-btn rounded-xl px-5 py-3 text-sm font-semibold"
                 >
-                  Keranjang ({count})
+                  {t('Keranjang')} ({count})
                 </button>
               </div>
               <div className="mt-8 flex gap-8">
                 <div>
                   <div className="font-display text-3xl font-bold gold-text">{strains.length}</div>
-                  <div className="text-sm text-slate-400">strain tersedia</div>
+                  <div className="text-sm text-slate-400">{t('strain tersedia')}</div>
                 </div>
                 <div>
                   <div className="font-display text-3xl font-bold gold-text">
                     {strains.reduce((t, s) => t + stock(s.name), 0)}
                   </div>
-                  <div className="text-sm text-slate-400">ikan siap jual</div>
+                  <div className="text-sm text-slate-400">{t('ikan siap jual')}</div>
                 </div>
               </div>
             </div>
@@ -329,7 +370,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 <Search size={16} className="absolute left-3 top-3.5 text-slate-400" />
                 <input
                   className={field + ' !pl-9'}
-                  placeholder="Cari strain atau kode"
+                  placeholder={t('Cari strain atau kode')}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -338,26 +379,26 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 className={field + ' md:!w-56'}
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                aria-label="Urutkan"
+                aria-label={t('Urutkan')}
               >
                 <option value="default" className="text-black">
-                  Urutan awal
+                  {t('Urutan awal')}
                 </option>
                 <option value="stock" className="text-black">
-                  Stok terbanyak
+                  {t('Stok terbanyak')}
                 </option>
                 <option value="low" className="text-black">
-                  Harga terendah
+                  {t('Harga terendah')}
                 </option>
                 <option value="high" className="text-black">
-                  Harga tertinggi
+                  {t('Harga tertinggi')}
                 </option>
               </select>
             </div>
             <div className="flex gap-2 mb-6 flex-wrap">
-              {chip('all', 'Semua')}
-              {chip('ready', 'Siap jual')}
-              {chip('fav', `Favorit (${fav.length})`)}
+              {chip('all', t('Semua'))}
+              {chip('ready', t('Siap jual'))}
+              {chip('fav', `${t('Favorit')} (${fav.length})`)}
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {list.map((s) => {
@@ -378,7 +419,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                           className="absolute top-3 left-3 gold-btn text-[11px] px-2.5 py-1 rounded-full"
                           style={{ transform: 'translateZ(30px)' }}
                         >
-                          {s.code || 'Strain'}
+                          {s.code || t('Strain')}
                         </span>
                         <button
                           onClick={(e) => {
@@ -387,7 +428,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                           }}
                           className="absolute top-3 right-3 p-2 rounded-full bg-black/40 backdrop-blur"
                           style={{ transform: 'translateZ(30px)' }}
-                          aria-label="Favorit"
+                          aria-label={t('Favorit')}
                         >
                           <Heart
                             size={16}
@@ -401,14 +442,14 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                         <div className="mt-3 flex items-end justify-between gap-2">
                           <div>
                             <div className="font-extrabold gold-text text-lg tabular-nums">
-                              {price(s) ? rupiah(price(s)) : 'Tanya harga'}
+                              {price(s) ? rupiah(price(s)) : t('Tanya harga')}
                             </div>
-                            <div className="text-xs text-slate-400">per pasang</div>
+                            <div className="text-xs text-slate-400">{t('per pasang')}</div>
                           </div>
                           <span
                             className={`text-xs px-2 py-1 rounded-full ${st ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}
                           >
-                            {st ? `${st} ekor siap` : 'Inden'}
+                            {st ? `${st} ${t('ekor siap')}` : t('Inden')}
                           </span>
                         </div>
                         <div className="mt-4 flex gap-2">
@@ -419,14 +460,14 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                             }}
                             className="ghost-btn rounded-xl py-2 flex-1 text-sm font-semibold"
                           >
-                            Detail
+                            {t('Detail')}
                           </button>
                           <button
                             onClick={() => addCart(s)}
                             className="gold-btn rounded-xl py-2 flex-1 text-sm inline-flex items-center justify-center gap-1"
                           >
                             <Plus size={14} />
-                            Keranjang
+                            {t('Keranjang')}
                           </button>
                         </div>
                       </div>
@@ -437,7 +478,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
             </div>
             {!list.length && (
               <p className="text-slate-400 text-sm py-10 text-center">
-                Tidak ada strain yang cocok. Coba kata kunci lain atau pilih filter Semua.
+                {t('Tidak ada strain yang cocok. Coba kata kunci lain atau pilih filter Semua.')}
               </p>
             )}
           </section>
@@ -446,7 +487,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
 
       {tab === 'pesanan' && (
         <section className="max-w-3xl mx-auto px-4 pt-8 space-y-3">
-          <h2 className="font-display text-3xl font-bold mb-4">Pesanan saya</h2>
+          <h2 className="font-display text-3xl font-bold mb-4">{t('Pesanan saya')}</h2>
           {mine.map((o) => (
             <CustomerOrderCard
               key={o.id}
@@ -458,7 +499,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
           ))}
           {!mine.length && (
             <p className="text-slate-400 text-sm">
-              Belum ada pesanan. Pilih strain di tab Toko lalu tambahkan ke keranjang.
+              {t('Belum ada pesanan. Pilih strain di tab Toko lalu tambahkan ke keranjang.')}
             </p>
           )}
         </section>
@@ -466,34 +507,36 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
 
       {tab === 'panduan' && (
         <section className="max-w-3xl mx-auto px-4 pt-8 space-y-3">
-          <h2 className="font-display text-3xl font-bold mb-4">Panduan untuk Anda</h2>
-          <FAQ q="Bagaimana cara memesan?">
+          <h2 className="font-display text-3xl font-bold mb-4">{t('Panduan untuk Anda')}</h2>
+          <FAQ q={t('Bagaimana cara memesan?')}>
             <ol className="list-decimal pl-5 space-y-1">
-              <li>Pilih strain dan jumlah pasang, lalu masukkan ke keranjang.</li>
-              <li>Lengkapi nomor HP dan alamat di Profil, lalu tekan Kirim pesanan.</li>
-              <li>Kirim ringkasan pesanan lewat WhatsApp. Penjual mengonfirmasi stok, ongkos kirim, dan pembayaran.</li>
-              <li>Pantau statusnya di tab Pesanan.</li>
+              <li>{t('Pilih strain dan jumlah pasang, lalu masukkan ke keranjang.')}</li>
+              <li>{t('Lengkapi nomor HP dan alamat di Profil, lalu tekan Kirim pesanan.')}</li>
+              <li>
+                {t('Kirim ringkasan pesanan lewat WhatsApp. Penjual mengonfirmasi stok, ongkos kirim, dan pembayaran.')}
+              </li>
+              <li>{t('Pantau statusnya di tab Pesanan.')}</li>
             </ol>
           </FAQ>
-          <FAQ q="Apa arti Siap jual dan Inden?">
-            <b>Siap jual</b> berarti ikan sudah cukup umur dan bisa dikirim. <b>Inden</b> berarti stok belum siap; Anda
-            tetap bisa memesan lebih dulu dan penjual mengabari saat ikan siap.
+          <FAQ q={t('Apa arti Siap jual dan Inden?')}>
+            <b>{t('Siap jual')}</b> {t('berarti ikan sudah cukup umur dan bisa dikirim.')} <b>{t('Inden')}</b>{' '}
+            {t('berarti stok belum siap; Anda tetap bisa memesan lebih dulu dan penjual mengabari saat ikan siap.')}
           </FAQ>
-          <FAQ q="Apa yang harus dilakukan saat ikan tiba?">
-            Tips umum: apungkan kantong tertutup di akuarium selama 15 sampai 20 menit, tambahkan sedikit air akuarium
-            ke kantong secara bertahap, lalu pindahkan ikan dengan jaring tanpa menuang air kantong. Redupkan lampu dan
-            tunda pemberian pakan beberapa jam pertama.
+          <FAQ q={t('Apa yang harus dilakukan saat ikan tiba?')}>
+            {t(
+              'Tips umum: apungkan kantong tertutup di akuarium selama 15 sampai 20 menit, tambahkan sedikit air akuarium ke kantong secara bertahap, lalu pindahkan ikan dengan jaring tanpa menuang air kantong. Redupkan lampu dan tunda pemberian pakan beberapa jam pertama.',
+            )}
           </FAQ>
-          <FAQ q="Bagaimana menghubungi penjual?">
+          <FAQ q={t('Bagaimana menghubungi penjual?')}>
             <a
               className="gold-text underline"
               target="_blank"
               rel="noreferrer"
               href={`https://wa.me/${shopWa(settings)}`}
             >
-              Chat WhatsApp penjual
+              {t('Chat WhatsApp penjual')}
             </a>{' '}
-            untuk menanyakan stok, foto tambahan, atau pengiriman.
+            {t('untuk menanyakan stok, foto tambahan, atau pengiriman.')}
           </FAQ>
         </section>
       )}
@@ -514,14 +557,14 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
             <button
               onClick={() => setZoom(detail.photo)}
               className="absolute bottom-3 right-3 p-2 rounded-full bg-black/50"
-              aria-label="Perbesar foto"
+              aria-label={t('Perbesar foto')}
             >
               <ZoomIn size={18} />
             </button>
             <button
               onClick={() => setDetail(null)}
               className="absolute top-3 right-3 p-2 rounded-full bg-black/50"
-              aria-label="Tutup"
+              aria-label={t('Tutup')}
             >
               <X size={18} />
             </button>
@@ -530,23 +573,27 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display text-2xl font-bold">{detail.name}</h3>
               <div className="flex gap-2">
-                <button onClick={() => share(detail)} className="p-2 rounded-xl shop-glass" aria-label="Bagikan">
+                <button onClick={() => share(detail)} className="p-2 rounded-xl shop-glass" aria-label={t('Bagikan')}>
                   <Share2 size={16} />
                 </button>
-                <button onClick={() => toggleFav(detail.id)} className="p-2 rounded-xl shop-glass" aria-label="Favorit">
+                <button
+                  onClick={() => toggleFav(detail.id)}
+                  className="p-2 rounded-xl shop-glass"
+                  aria-label={t('Favorit')}
+                >
                   <Heart size={16} className={fav.includes(detail.id) ? 'fill-rose-500 text-rose-500' : ''} />
                 </button>
               </div>
             </div>
             <p className="text-slate-300 mt-2 whitespace-pre-line leading-relaxed">
-              {detail.desc || 'Belum ada deskripsi.'}
+              {detail.desc || t('Belum ada deskripsi.')}
             </p>
             <div className="mt-4 flex items-center justify-between">
               <div className="text-xl font-extrabold gold-text">
-                {price(detail) ? rupiah(price(detail)) + ' / pasang' : 'Tanya harga'}
+                {price(detail) ? rupiah(price(detail)) + ' / ' + t('pasang') : t('Tanya harga')}
               </div>
               <span className="text-sm text-slate-400">
-                {stock(detail.name) ? `${stock(detail.name)} ekor siap jual` : 'Stok inden'}
+                {stock(detail.name) ? `${stock(detail.name)} ${t('ekor siap jual')}` : t('Stok inden')}
               </span>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -558,7 +605,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 }}
                 className="ghost-btn rounded-xl px-4 py-2.5 text-sm font-semibold flex-1"
               >
-                Tambah ke keranjang
+                {t('Tambah ke keranjang')}
               </button>
               <button
                 onClick={() => {
@@ -568,7 +615,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 }}
                 className="gold-btn rounded-xl px-4 py-2.5 text-sm flex-1"
               >
-                Pesan sekarang
+                {t('Pesan sekarang')}
               </button>
             </div>
           </div>
@@ -587,8 +634,10 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
       {cartOpen && (
         <Overlay side onClose={() => setCartOpen(false)}>
           <div className="flex items-center justify-between p-4 border-b border-white/10">
-            <h3 className="font-display text-xl font-bold">Keranjang ({count})</h3>
-            <button onClick={() => setCartOpen(false)} aria-label="Tutup">
+            <h3 className="font-display text-xl font-bold">
+              {t('Keranjang')} ({count})
+            </h3>
+            <button onClick={() => setCartOpen(false)} aria-label={t('Tutup')}>
               <X size={20} />
             </button>
           </div>
@@ -603,14 +652,14 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                     <Qty value={c.qty} set={(n) => setCartQty(c.id, n)} />
                   </div>
                 </div>
-                <button onClick={() => setCartQty(c.id, 0)} className="text-slate-400 h-fit" aria-label="Hapus">
+                <button onClick={() => setCartQty(c.id, 0)} className="text-slate-400 h-fit" aria-label={t('Hapus')}>
                   <Trash2 size={16} />
                 </button>
               </div>
             ))}
             {!items.length && (
               <p className="text-sm text-slate-400 text-center mt-10">
-                Keranjang masih kosong. Tambahkan strain dari tab Toko.
+                {t('Keranjang masih kosong. Tambahkan strain dari tab Toko.')}
               </p>
             )}
           </div>
@@ -621,18 +670,18 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                   onClick={() => setProfOpen(true)}
                   className="w-full text-left text-sm rounded-xl bg-amber-500/10 text-amber-200 p-3"
                 >
-                  Lengkapi nomor HP dan alamat di Profil agar pesanan lebih cepat diproses. Ketuk untuk mengisi.
+                  {t('Lengkapi nomor HP dan alamat di Profil agar pesanan lebih cepat diproses. Ketuk untuk mengisi.')}
                 </button>
               )}
               <textarea
                 rows={2}
                 className={field}
-                placeholder="Catatan untuk penjual (opsional)"
+                placeholder={t('Catatan untuk penjual (opsional)')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
               <div className="flex justify-between">
-                <span className="text-slate-300">Perkiraan total</span>
+                <span className="text-slate-300">{t('Perkiraan total')}</span>
                 <b className="gold-text text-lg">{rupiah(total)}</b>
               </div>
               <button
@@ -642,7 +691,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                 }}
                 className="gold-btn rounded-xl py-3 w-full text-sm"
               >
-                Lanjut ke pembayaran
+                {t('Lanjut ke pembayaran')}
               </button>
             </div>
           )}
@@ -652,18 +701,18 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
       {profOpen && (
         <Overlay onClose={() => setProfOpen(false)}>
           <div className="flex items-center justify-between p-4 border-b border-white/10">
-            <h3 className="font-display text-xl font-bold">Profil dan tampilan</h3>
-            <button onClick={() => setProfOpen(false)} aria-label="Tutup">
+            <h3 className="font-display text-xl font-bold">{t('Profil dan tampilan')}</h3>
+            <button onClick={() => setProfOpen(false)} aria-label={t('Tutup')}>
               <X size={20} />
             </button>
           </div>
           <div className="p-5 space-y-4">
             <div>
-              <label className="text-sm text-slate-300">Nama</label>
+              <label className="text-sm text-slate-300">{t('Nama')}</label>
               <input className={field + ' mt-1 opacity-70'} value={session.name} readOnly />
             </div>
             <div>
-              <label className="text-sm text-slate-300">Nomor HP / WhatsApp</label>
+              <label className="text-sm text-slate-300">{t('Nomor HP / WhatsApp')}</label>
               <input
                 type="tel"
                 className={field + ' mt-1'}
@@ -673,17 +722,17 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
               />
             </div>
             <div>
-              <label className="text-sm text-slate-300">Alamat pengiriman</label>
+              <label className="text-sm text-slate-300">{t('Alamat pengiriman')}</label>
               <textarea
                 rows={3}
                 className={field + ' mt-1'}
-                placeholder="Jalan, kota, kode pos"
+                placeholder={t('Jalan, kota, kode pos')}
                 value={profile.address}
                 onChange={(e) => setProfile({ ...profile, address: e.target.value })}
               />
             </div>
             <div>
-              <div className="text-sm text-slate-300 mb-2">Ukuran huruf</div>
+              <div className="text-sm text-slate-300 mb-2">{t('Ukuran huruf')}</div>
               <div className="flex gap-2">
                 {SIZES.map(([l, v]) => (
                   <button
@@ -691,7 +740,7 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
                     onClick={() => setScale(v)}
                     className={`flex-1 rounded-xl py-2 text-sm font-semibold ${scale === v ? 'gold-btn' : 'shop-glass'}`}
                   >
-                    {l}
+                    {t(l)}
                   </button>
                 ))}
               </div>
@@ -699,11 +748,11 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
             <button
               onClick={() => {
                 setProfOpen(false);
-                flash('Profil disimpan');
+                flash(t('Profil disimpan'));
               }}
               className="gold-btn rounded-xl py-3 w-full text-sm"
             >
-              Simpan
+              {t('Simpan')}
             </button>
           </div>
         </Overlay>

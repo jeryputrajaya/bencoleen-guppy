@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Tag } from 'lucide-react';
 import { rupiah } from '../utils/storage';
 import { Overlay, Head, field } from './ShopUI';
+import { useLanguage } from '../i18n/index.jsx';
 
 export const payOptions = (s) =>
   [
@@ -12,6 +13,7 @@ export const payOptions = (s) =>
   ].filter(Boolean);
 
 export default function Checkout({ items, settings, profile, note: note0, onClose, onPlace }) {
+  const { t } = useLanguage();
   const opts = payOptions(settings);
   const price = (s) => +s.price || 0;
   const [f, setF] = useState({
@@ -29,7 +31,7 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
     setErr('');
   };
   const ship = settings.shipping.find((x) => x.id === f.ship);
-  const subtotal = items.reduce((t, c) => t + price(c.s) * c.qty, 0);
+  const subtotal = items.reduce((sum, c) => sum + price(c.s) * c.qty, 0);
   const discount = cp
     ? cp.type === 'pct'
       ? Math.floor((subtotal * cp.value) / 100)
@@ -45,13 +47,13 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
       setErr('');
     } else {
       setCp(null);
-      setErr('Kode kupon tidak valid atau sudah tidak aktif');
+      setErr(t('Kode kupon tidak valid atau sudah tidak aktif'));
     }
   };
   const submit = () => {
-    if (!f.phone.trim()) return setErr('Nomor HP wajib diisi');
-    if (!ship?.pickup && !f.address.trim()) return setErr('Alamat pengiriman wajib diisi');
-    if (!f.pay) return setErr('Belum ada metode pembayaran aktif. Silakan hubungi penjual.');
+    if (!f.phone.trim()) return setErr(t('Nomor HP wajib diisi'));
+    if (!ship?.pickup && !f.address.trim()) return setErr(t('Alamat pengiriman wajib diisi'));
+    if (!f.pay) return setErr(t('Belum ada metode pembayaran aktif. Silakan hubungi penjual.'));
     onPlace({
       ...f,
       ship,
@@ -65,7 +67,7 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
   };
   return (
     <Overlay onClose={onClose}>
-      <Head title="Checkout" onClose={onClose} />
+      <Head title={t('Checkout')} onClose={onClose} />
       <div className="p-5 space-y-4">
         <div className="shop-glass rounded-xl p-3 text-sm space-y-1">
           {items.map((c) => (
@@ -78,7 +80,7 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
           ))}
         </div>
         <div>
-          <label className="text-sm text-slate-300">Nomor HP / WhatsApp</label>
+          <label className="text-sm text-slate-300">{t('Nomor HP / WhatsApp')}</label>
           <input
             type="tel"
             className={field + ' mt-1'}
@@ -88,29 +90,29 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
           />
         </div>
         <div>
-          <label className="text-sm text-slate-300">Pengiriman</label>
+          <label className="text-sm text-slate-300">{t('Pengiriman')}</label>
           <select className={field + ' mt-1'} value={f.ship} onChange={set('ship')}>
             {settings.shipping.map((s) => (
               <option key={s.id} value={s.id} className="text-black">
-                {s.name} {s.fee ? `(${rupiah(s.fee)})` : ''}
+                {t(s.name)} {s.fee ? `(${rupiah(s.fee)})` : ''}
               </option>
             ))}
           </select>
         </div>
         {!ship?.pickup && (
           <div>
-            <label className="text-sm text-slate-300">Alamat pengiriman</label>
+            <label className="text-sm text-slate-300">{t('Alamat pengiriman')}</label>
             <textarea
               rows={3}
               className={field + ' mt-1'}
               value={f.address}
               onChange={set('address')}
-              placeholder="Jalan, kota, kode pos"
+              placeholder={t('Jalan, kota, kode pos')}
             />
           </div>
         )}
         <div>
-          <label className="text-sm text-slate-300">Metode pembayaran</label>
+          <label className="text-sm text-slate-300">{t('Metode pembayaran')}</label>
           <div className="mt-1 grid gap-2">
             {opts.map((o) => (
               <label
@@ -123,52 +125,56 @@ export default function Checkout({ items, settings, profile, note: note0, onClos
                   checked={f.pay === o.type}
                   onChange={() => setF({ ...f, pay: o.type })}
                 />
-                {o.label}
+                {t(o.label)}
               </label>
             ))}
-            {!opts.length && <p className="text-sm text-amber-300">Penjual belum mengaktifkan metode pembayaran.</p>}
+            {!opts.length && (
+              <p className="text-sm text-amber-300">{t('Penjual belum mengaktifkan metode pembayaran.')}</p>
+            )}
           </div>
         </div>
         <div className="flex gap-2">
-          <input className={field} placeholder="Kode kupon" value={f.code} onChange={set('code')} />
+          <input className={field} placeholder={t('Kode kupon')} value={f.code} onChange={set('code')} />
           <button
             onClick={apply}
             className="ghost-btn rounded-xl px-4 text-sm font-semibold inline-flex items-center gap-1"
           >
             <Tag size={14} />
-            Pakai
+            {t('Pakai')}
           </button>
         </div>
         <textarea
           rows={2}
           className={field}
-          placeholder="Catatan untuk penjual (opsional)"
+          placeholder={t('Catatan untuk penjual (opsional)')}
           value={f.note}
           onChange={set('note')}
         />
         <div className="space-y-1 text-sm">
           <div className="flex justify-between">
-            <span className="text-slate-300">Subtotal</span>
+            <span className="text-slate-300">{t('Subtotal')}</span>
             <span>{rupiah(subtotal)}</span>
           </div>
           {discount > 0 && (
             <div className="flex justify-between text-emerald-300">
-              <span>Diskon ({cp.code})</span>
+              <span>
+                {t('Diskon')} ({cp.code})
+              </span>
               <span>-{rupiah(discount)}</span>
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-slate-300">Ongkir</span>
-            <span>{ship?.fee ? rupiah(fee) : ship?.pickup ? 'Gratis' : 'Dikonfirmasi penjual'}</span>
+            <span className="text-slate-300">{t('Ongkir')}</span>
+            <span>{ship?.fee ? rupiah(fee) : ship?.pickup ? t('Gratis') : t('Dikonfirmasi penjual')}</span>
           </div>
           <div className="flex justify-between text-lg font-bold border-t border-white/10 pt-2">
-            <span>Total</span>
+            <span>{t('Total')}</span>
             <span className="gold-text">{rupiah(total)}</span>
           </div>
         </div>
         {err && <p className="text-sm text-rose-300">{err}</p>}
         <button onClick={submit} className="gold-btn rounded-xl py-3 w-full text-sm">
-          Buat pesanan
+          {t('Buat pesanan')}
         </button>
       </div>
     </Overlay>
