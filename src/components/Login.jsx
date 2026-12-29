@@ -4,7 +4,7 @@ import { hash } from '../utils/auth';
 import { uid } from '../utils/storage';
 import { DEMO_ADMIN_PASS, DEMO_CUSTOMER } from '../config';
 import { Field, inp, btn } from './ui';
-import { useLanguage } from '../i18n/index.jsx';
+import { LanguageToggle, useLanguage } from '../i18n/index.jsx';
 import { isSupabaseConfigured, signInAdmin } from '../lib/auth';
 
 const LOGO = import.meta.env.BASE_URL + 'logo.png';
@@ -77,7 +77,8 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
   if (needSetup) {
     return (
       <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-cyan-50 to-teal-100">
-        <form onSubmit={setup} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
+        <form onSubmit={setup} className="relative bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
+          <LanguageToggle className="absolute right-4 top-4" />
           <Head />
           <p className="text-sm text-slate-600 mb-4 text-center">
             {t('Pengaturan awal: buat password untuk akun penjual (username:')} <b>admin</b>).
@@ -111,7 +112,8 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
   );
   return (
     <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-cyan-50 to-teal-100">
-      <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
+      <form onSubmit={submit} className="relative bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
+        <LanguageToggle className="absolute right-4 top-4" />
         <Head />
         <div className="flex gap-2 mb-4">
           {tab('customer', t('Customer'), User)}

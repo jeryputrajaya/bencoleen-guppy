@@ -181,7 +181,14 @@ export default function CustomerApp({ session, strains, batches, orders, setOrde
         paymentStatus: d.pay === 'cod' ? 'COD' : 'Belum bayar',
         note: d.note,
       });
-      if (error) return flash(t(error.message?.includes('insufficient stock') ? 'Stok tidak cukup untuk pesanan ini' : 'Pesanan gagal dibuat, coba lagi'));
+      if (error)
+        return flash(
+          t(
+            error.message?.includes('insufficient stock')
+              ? 'Stok tidak cukup untuk pesanan ini'
+              : 'Pesanan gagal dibuat, coba lagi',
+          ),
+        );
       const o = { ...orderToApp(data), customerId: session.id, payMethod: { type: d.pay, label: d.payLabel } };
       setOrders([...orders, o]);
       setProfile({ phone: d.phone, address: d.address || profile.address });
