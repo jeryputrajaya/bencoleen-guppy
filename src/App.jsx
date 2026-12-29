@@ -78,9 +78,7 @@ export default function App() {
   const syncCollection = useCallback((prev, next, save, remove) => {
     if (!isSupabaseConfigured) return;
     const { upserts, deletes } = diffCollection(prev, next);
-    upserts.forEach((item) =>
-      save(item).then(({ error }) => error && console.error('Supabase sync failed', error)),
-    );
+    upserts.forEach((item) => save(item).then(({ error }) => error && console.error('Supabase sync failed', error)));
     deletes.forEach((item) =>
       remove(item.id).then(({ error }) => error && console.error('Supabase delete failed', error)),
     );
@@ -95,12 +93,7 @@ export default function App() {
     [syncCollection],
   );
   const setStrainsSynced = wrap(setStrains, 'strains', saveProduct, deleteProduct);
-  const setBatchesSynced = wrap(
-    setBatches,
-    'batches',
-    (batch) => saveBatch(batch, strains),
-    deleteBatch,
-  );
+  const setBatchesSynced = wrap(setBatches, 'batches', (batch) => saveBatch(batch, strains), deleteBatch);
   const setTxSynced = wrap(setTx, 'tx', saveFinanceTransaction, deleteFinanceTransaction);
   const setOrdersSynced = useCallback(
     (next) => {
@@ -166,7 +159,10 @@ export default function App() {
 
   const backupData = { strains, batches, tx, care, orders, users, settings, accounts, debts };
   // Keluar cukup menghapus sesi: Routes di bawah otomatis mengarahkan ke /login
-  const logout = async () => { await signOutAdmin(); setSession(null); };
+  const logout = async () => {
+    await signOutAdmin();
+    setSession(null);
+  };
   const changePw = async () => {
     if (isSupabaseConfigured) {
       const nw = prompt(t('Password baru (min. 6 karakter):'));
