@@ -65,11 +65,7 @@ export function calculateOrderTotals(items, shippingFeeIdr = 0, discountIdr = 0)
 /** Active products for the storefront. Falls back to local strains. */
 export async function listProducts() {
   if (!isSupabaseConfigured) return ok(readLocal(LOCAL_KEYS.products, []));
-  const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .eq('is_active', true)
-    .order('name');
+  const { data, error } = await supabase.from('products').select('*').eq('is_active', true).order('name');
   return error ? fail(error) : ok(data);
 }
 
@@ -89,7 +85,16 @@ export async function listBatches() {
  * are computed server-side. In local fallback mode the order is appended to
  * the existing localStorage orders with locally computed totals.
  */
-export async function createOrder({ customer, shipping, items, discountIdr = 0, coupon = '', paymentMethod = null, paymentStatus = 'Belum bayar', note = '' }) {
+export async function createOrder({
+  customer,
+  shipping,
+  items,
+  discountIdr = 0,
+  coupon = '',
+  paymentMethod = null,
+  paymentStatus = 'Belum bayar',
+  note = '',
+}) {
   if (!customer?.name || !customer?.phone || !Array.isArray(items) || items.length === 0) {
     return fail(new Error('customer name, phone, and at least one item are required'));
   }
@@ -142,12 +147,7 @@ export async function updateOrder(orderId, patch) {
     const next = orders.map((order) => (order.id === orderId ? { ...order, ...patch } : order));
     return writeLocal(LOCAL_KEYS.orders, next);
   }
-  const { data, error } = await supabase
-    .from('orders')
-    .update(patch)
-    .eq('id', orderId)
-    .select()
-    .single();
+  const { data, error } = await supabase.from('orders').update(patch).eq('id', orderId).select().single();
   return error ? fail(error) : ok(data);
 }
 
@@ -181,8 +181,7 @@ export { isSupabaseConfigured };
  * case. Translation lives here, at the boundary, nowhere else.
  * ------------------------------------------------------------------ */
 
-const isUuid = (value) =>
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
+const isUuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
 
 export const productToStrain = (row) => ({
   id: row.id,

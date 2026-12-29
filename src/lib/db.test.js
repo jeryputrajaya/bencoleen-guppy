@@ -82,7 +82,15 @@ import { signInAdmin, getAdminSession, signOutAdmin } from './auth';
 
 describe('row mappers', () => {
   it('maps product rows to strains and back, dropping non-uuid ids', () => {
-    const strain = productToStrain({ id: 's1', name: 'AFR', code: 'AFR', price_idr: 150000, cost_idr: 90000, description: 'Red', photo_url: null });
+    const strain = productToStrain({
+      id: 's1',
+      name: 'AFR',
+      code: 'AFR',
+      price_idr: 150000,
+      cost_idr: 90000,
+      description: 'Red',
+      photo_url: null,
+    });
     expect(strain).toMatchObject({ name: 'AFR', price: 150000, cost: 90000, desc: 'Red', photo: '' });
     expect(strainToProduct(strain).id).toBeUndefined();
     const uuid = '123e4567-e89b-12d3-a456-426614174000';
@@ -90,11 +98,26 @@ describe('row mappers', () => {
   });
 
   it('maps batches and orders to app shapes', () => {
-    const batch = batchToApp({ id: 'b1', code: 'BG-1', strain_name: 'AFR', birth_date: '2026-01-01', initial_count: 60, dead_count: 8, sold_count: 5 });
+    const batch = batchToApp({
+      id: 'b1',
+      code: 'BG-1',
+      strain_name: 'AFR',
+      birth_date: '2026-01-01',
+      initial_count: 60,
+      dead_count: 8,
+      sold_count: 5,
+    });
     expect(batch).toMatchObject({ strain: 'AFR', count: 60, dead: 8, soldCount: 5 });
     const order = orderToApp({
-      id: 'o1', invoice_no: 'INV-1', customer_name: 'Budi', customer_phone: '0812', status: 'Baru',
-      payment_status: 'Belum bayar', subtotal_idr: 300000, total_idr: 315000, shipping_fee_idr: 15000,
+      id: 'o1',
+      invoice_no: 'INV-1',
+      customer_name: 'Budi',
+      customer_phone: '0812',
+      status: 'Baru',
+      payment_status: 'Belum bayar',
+      subtotal_idr: 300000,
+      total_idr: 315000,
+      shipping_fee_idr: 15000,
       created_at: '2026-12-29T00:00:00Z',
       order_items: [{ product_name: 'AFR', quantity: 2, unit_price_idr: 150000, unit_cost_idr: 90000 }],
     });
@@ -129,17 +152,30 @@ describe('stock validation mirror', () => {
     expect(readyStock(batches, 'AFR', now)).toBe(47);
   });
   it('flags oversell and merges duplicate items', () => {
-    expect(validateStock([{ strain: 'AFR', qty: 40 }, { strain: 'AFR', qty: 8 }], batches, now)).toEqual([
-      { strain: 'AFR', requested: 48, available: 47 },
-    ]);
+    expect(
+      validateStock(
+        [
+          { strain: 'AFR', qty: 40 },
+          { strain: 'AFR', qty: 8 },
+        ],
+        batches,
+        now,
+      ),
+    ).toEqual([{ strain: 'AFR', requested: 48, available: 47 }]);
     expect(validateStock([{ strain: 'AFR', qty: 47 }], batches, now)).toEqual([]);
   });
 });
 
 describe('diffCollection', () => {
   it('detects upserts and deletes', () => {
-    const prev = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }];
-    const next = [{ id: 'a', v: 9 }, { id: 'c', v: 3 }];
+    const prev = [
+      { id: 'a', v: 1 },
+      { id: 'b', v: 2 },
+    ];
+    const next = [
+      { id: 'a', v: 9 },
+      { id: 'c', v: 3 },
+    ];
     const { upserts, deletes } = diffCollection(prev, next);
     expect(upserts.map((i) => i.id)).toEqual(['a', 'c']);
     expect(deletes.map((i) => i.id)).toEqual(['b']);
