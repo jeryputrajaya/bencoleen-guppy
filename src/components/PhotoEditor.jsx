@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut, Maximize, Minimize, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../i18n/index.jsx';
 
 // Hasil akhir selalu 4:3 (sama seperti kartu katalog)
 const FW = 800,
@@ -11,6 +12,7 @@ const BGS = [
 ];
 
 export default function PhotoEditor({ src, onDone, onCancel }) {
+  const { t } = useLanguage();
   const [img, setImg] = useState(null);
   const [s, setS] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -26,7 +28,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
       setS(Math.max(FW / i.width, FH / i.height));
     };
     i.onerror = () => {
-      alert('Gagal membaca gambar');
+      alert(t('Gagal membaca gambar'));
       onCancel();
     };
     i.src = src;
@@ -40,7 +42,9 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
 
   if (!img)
     return (
-      <div className="fixed inset-0 z-[70] bg-black/80 grid place-items-center text-white text-sm">Memuat foto...</div>
+      <div className="fixed inset-0 z-[70] bg-black/80 grid place-items-center text-white text-sm">
+        {t('Memuat foto...')}
+      </div>
     );
 
   const sc = Math.max(FW / img.width, FH / img.height); // isi bingkai
@@ -106,7 +110,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
         className="bg-white rounded-2xl w-full max-w-xl max-h-[95vh] overflow-y-auto p-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-bold mb-3">Atur ukuran dan posisi foto</h3>
+        <h3 className="font-bold mb-3">{t('Atur ukuran dan posisi foto')}</h3>
         <div
           ref={frame}
           className="relative w-full overflow-hidden rounded-xl cursor-move touch-none select-none"
@@ -141,11 +145,11 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
           />
         </div>
         <p className="text-xs text-slate-500 mt-2">
-          Geser foto untuk mengatur posisi. Hasil akhir berbentuk 4:3, sama seperti kartu di katalog.
+          {t('Geser foto untuk mengatur posisi. Hasil akhir berbentuk 4:3, sama seperti kartu di katalog.')}
         </p>
 
         <div className="flex items-center gap-2 mt-3">
-          <button type="button" onClick={() => zoomTo(s * 0.9)} aria-label="Perkecil">
+          <button type="button" onClick={() => zoomTo(s * 0.9)} aria-label={t('Perkecil')}>
             <ZoomOut size={18} />
           </button>
           <input
@@ -156,9 +160,9 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             step={(sMax - sMin) / 300}
             value={s}
             onChange={(e) => zoomTo(+e.target.value)}
-            aria-label="Ukuran foto"
+            aria-label={t('Ukuran foto')}
           />
-          <button type="button" onClick={() => zoomTo(s * 1.1)} aria-label="Perbesar">
+          <button type="button" onClick={() => zoomTo(s * 1.1)} aria-label={t('Perbesar')}>
             <ZoomIn size={18} />
           </button>
           <span className="text-xs w-12 text-right text-slate-500">{Math.round((s / sc) * 100)}%</span>
@@ -170,7 +174,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             onClick={() => fit(sc)}
           >
             <Maximize size={14} />
-            Isi bingkai
+            {t('Isi bingkai')}
           </button>
           <button
             type="button"
@@ -178,7 +182,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             onClick={() => fit(sn)}
           >
             <Minimize size={14} />
-            Muat seluruh foto
+            {t('Muat seluruh foto')}
           </button>
           <button
             type="button"
@@ -186,11 +190,11 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             onClick={() => fit(sc)}
           >
             <RotateCcw size={14} />
-            Reset
+            {t('Reset')}
           </button>
         </div>
         <div className="flex items-center gap-2 mt-3 text-sm">
-          <span className="text-slate-500">Warna latar:</span>
+          <span className="text-slate-500">{t('Warna latar:')}</span>
           {BGS.map(([l, c]) => (
             <button
               key={c}
@@ -202,7 +206,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
                 className="inline-block w-3 h-3 rounded-full align-middle mr-1.5 border border-slate-400"
                 style={{ background: c }}
               />
-              {l}
+              {t(l)}
             </button>
           ))}
         </div>
@@ -212,14 +216,14 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             className="flex-1 rounded-xl border border-slate-200 hover:bg-slate-100 py-2.5 text-sm"
             onClick={onCancel}
           >
-            Batal
+            {t('Batal')}
           </button>
           <button
             type="button"
             className="flex-1 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white py-2.5 text-sm font-medium"
             onClick={done}
           >
-            Terapkan
+            {t('Terapkan')}
           </button>
         </div>
       </div>

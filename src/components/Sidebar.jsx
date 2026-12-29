@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useLanguage, LanguageToggle } from '../i18n/index.jsx';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -26,6 +27,7 @@ export const NAV = [
   ['pengaturan', 'Pengaturan', Settings],
 ];
 export default function Sidebar({ onBackup, onRestore, onLogout, onChangePw, newOrders, demo, onResetDemo }) {
+  const { t } = useLanguage();
   const f = useRef();
   const badge = (k) =>
     k === 'pesanan' &&
@@ -35,7 +37,7 @@ export default function Sidebar({ onBackup, onRestore, onLogout, onChangePw, new
     <>
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col bg-white border-r p-4">
         <div className="flex items-center gap-2 mb-6">
-          <img src={LOGO} alt="Logo" className="w-12 h-12 rounded-full shadow" />
+          <img src={LOGO} alt={t('Logo')} className="w-12 h-12 rounded-full shadow" />
           <div className="font-extrabold text-teal-700 leading-tight">
             BENCOLEEN
             <br />
@@ -52,49 +54,53 @@ export default function Sidebar({ onBackup, onRestore, onLogout, onChangePw, new
               }
             >
               <I size={18} />
-              {l}
+              {t(l)}
               {badge(k)}
             </NavLink>
           ))}
         </nav>
+        <div className="px-2 py-2">
+          <LanguageToggle />
+        </div>
         {demo && (
           <button onClick={onResetDemo} className={side + ' text-amber-600'}>
-            Reset data demo
+            {t('Reset data demo')}
           </button>
         )}
         <button onClick={onBackup} className={side}>
           <Download size={16} />
-          Backup JSON
+          {t('Backup JSON')}
         </button>
         <button onClick={() => f.current.click()} className={side}>
           <Upload size={16} />
-          Restore JSON
+          {t('Restore JSON')}
         </button>
         <button onClick={onChangePw} className={side}>
           <KeyRound size={16} />
-          Ganti Password
+          {t('Ganti Password')}
         </button>
         <button onClick={onLogout} className={side + ' text-red-600'}>
           <LogOut size={16} />
-          Keluar
+          {t('Keluar')}
         </button>
       </aside>
       <header className="md:hidden sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2 font-extrabold text-teal-700">
-          <img src={LOGO} alt="Logo" className="w-8 h-8 rounded-full" />
+          <img src={LOGO} alt={t('Logo')} className="w-8 h-8 rounded-full" />
           BENCOLEEN GUPPY
         </div>
-        <div className="flex gap-3 text-slate-500">
-          <button onClick={onBackup}>
+        <LanguageToggle />
+        <div className="flex items-center gap-2 text-slate-500">
+          <button onClick={onBackup} aria-label={t('Backup JSON')}>
             <Download size={18} />
           </button>
-          <button onClick={() => f.current.click()}>
+          <button onClick={() => f.current.click()} aria-label={t('Restore JSON')}>
             <Upload size={18} />
           </button>
-          <button onClick={onChangePw}>
+          <button onClick={onChangePw} aria-label={t('Ganti Password')}>
             <KeyRound size={18} />
           </button>
-          <button onClick={onLogout} className="text-red-500">
+          <button onClick={onLogout} className="text-red-500" aria-label={t('Keluar')}>
             <LogOut size={18} />
           </button>
         </div>
@@ -116,7 +122,7 @@ export default function Sidebar({ onBackup, onRestore, onLogout, onChangePw, new
             }
           >
             <I size={20} />
-            {l}
+            {t(l)}
             {k === 'pesanan' && newOrders > 0 && (
               <span className="absolute top-1 right-3 bg-red-500 text-white text-[9px] rounded-full px-1">
                 {newOrders}
