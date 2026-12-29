@@ -50,6 +50,16 @@ describe('ageParts dan ageText', () => {
   it('lahir hari ini', () => {
     expect(ageText('2026-12-16')).toBe('Lahir hari ini');
   });
+  it('English singular/plural units', () => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => 'en' } });
+    try {
+      expect(ageText('2026-11-08')).toBe('1 month 1 week 1 day');
+      expect(ageText('2026-10-09')).toBe('2 months 1 week 1 day');
+      expect(ageText('2026-12-16')).toBe('Born today');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('alive dan survival', () => {

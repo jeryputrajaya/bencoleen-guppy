@@ -6,7 +6,14 @@ export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-export const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const currentLocale = () => {
+  try {
+    return window.localStorage.getItem('bencoleen-lang') === 'en' ? 'en-US' : 'id-ID';
+  } catch {
+    return 'id-ID';
+  }
+};
+export const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString(currentLocale());
 export const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00')) / 864e5));
 export const ageParts = (d) => {
   let a = ageDays(d);
@@ -19,13 +26,15 @@ export const ageParts = (d) => {
 export const ageText = (d) => {
   const { m, w, d: dd } = ageParts(d);
   const out = [];
-  if (m) out.push(`${m} bulan`);
-  if (w) out.push(`${w} minggu`);
-  if (dd) out.push(`${dd} hari`);
-  return out.length ? out.join(' ') : 'Lahir hari ini';
+  const en = currentLocale() === 'en-US';
+  const unit = (n, one, many, id) => `${n} ${en ? (n === 1 ? one : many) : id}`;
+  if (m) out.push(unit(m, 'month', 'months', 'bulan'));
+  if (w) out.push(unit(w, 'week', 'weeks', 'minggu'));
+  if (dd) out.push(unit(dd, 'day', 'days', 'hari'));
+  return out.length ? out.join(' ') : en ? 'Born today' : 'Lahir hari ini';
 };
 export const fmtDate = (d) =>
-  new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(d + 'T00:00:00').toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 export const alive = (b) => Math.max(0, b.count - (b.dead || 0));
 export const survival = (b) => (b.count ? Math.round((alive(b) / b.count) * 100) : 0);
 export const status = (b) => {
