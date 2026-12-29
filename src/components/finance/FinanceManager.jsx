@@ -21,6 +21,7 @@ import DebtsTab from './DebtsTab';
 import ReportsTab from './ReportsTab';
 import TxModal from './TxModal';
 import SetBalanceModal from './SetBalanceModal';
+import { useLanguage } from '../../i18n/index.jsx';
 
 const TABS = [
   ['ringkasan', 'Ringkasan'],
@@ -50,6 +51,7 @@ export default function FinanceManager({
   strains = [],
   batches = [],
 }) {
+  const { t } = useLanguage();
   const [tab, setTab] = useState('ringkasan');
   const [per, setPer] = useState('bulan');
   const [form, setForm] = useState(null); // formulir transaksi (null = tertutup)
@@ -62,13 +64,13 @@ export default function FinanceManager({
   const expense = sumByType(inP, 'out');
   const bal = balances(accounts, tx);
   const totalBal = Object.values(bal).reduce((s, v) => s + v, 0);
-  const accName = (id) => accounts.find((a) => a.id === id)?.name || '(akun dihapus)';
+  const accName = (id) => accounts.find((a) => a.id === id)?.name || t('(akun dihapus)');
   const byCat = (ty) => totalsByCategory(inP, ty);
 
   const openSetBalance = (acc) => setSetBal({ acc, actual: String(bal[acc.id] || 0) });
   const saveBal = () => {
     const actual = +setBal.actual;
-    if (isNaN(actual) || setBal.actual === '') return alert('Isi saldo sebenarnya');
+    if (isNaN(actual) || setBal.actual === '') return alert(t('Isi saldo sebenarnya'));
     setAccounts(adjustOpening(accounts, setBal.acc.id, actual, bal[setBal.acc.id]));
     setSetBal(null);
   };
@@ -76,9 +78,9 @@ export default function FinanceManager({
   const newTx = (type) => setForm(newTxDraft(type, accounts, today()));
   const saveTx = () => {
     const f = form;
-    if (!(+f.total > 0)) return alert('Nominal harus lebih dari 0');
-    if (f.type === 'transfer' && f.accountId === f.toAccountId) return alert('Akun asal dan tujuan harus berbeda');
-    if (f.type !== 'transfer' && !f.item.trim()) return alert('Keterangan wajib diisi');
+    if (!(+f.total > 0)) return alert(t('Nominal harus lebih dari 0'));
+    if (f.type === 'transfer' && f.accountId === f.toAccountId) return alert(t('Akun asal dan tujuan harus berbeda'));
+    if (f.type !== 'transfer' && !f.item.trim()) return alert(t('Keterangan wajib diisi'));
     const rec = {
       ...f,
       total: +f.total,
@@ -92,7 +94,7 @@ export default function FinanceManager({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="text-xl font-bold">Keuangan</h1>
+        <h1 className="text-xl font-bold">{t('Keuangan')}</h1>
         <div className="flex gap-2">
           <button
             className={btn}
@@ -102,7 +104,7 @@ export default function FinanceManager({
             }}
           >
             <Plus size={16} />
-            Pemasukan
+            {t('Pemasukan')}
           </button>
           <button
             className={btn2}
@@ -112,7 +114,7 @@ export default function FinanceManager({
             }}
           >
             <Plus size={16} />
-            Pengeluaran
+            {t('Pengeluaran')}
           </button>
         </div>
       </div>
@@ -123,7 +125,7 @@ export default function FinanceManager({
             onClick={() => setTab(k)}
             className={`px-3 py-2 rounded-xl text-sm whitespace-nowrap ${tab === k ? 'bg-cyan-600 text-white' : 'bg-white'}`}
           >
-            {l}
+            {t(l)}
           </button>
         ))}
       </div>
@@ -135,7 +137,7 @@ export default function FinanceManager({
               onClick={() => setPer(k)}
               className={`px-3 py-1.5 rounded-full text-xs ${per === k ? 'bg-teal-600 text-white' : 'bg-white border'}`}
             >
-              {l}
+              {t(l)}
             </button>
           ))}
         </div>

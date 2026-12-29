@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { uid, today, rupiah } from '../../utils/storage';
 import { Modal, Field, inp, btn, btn2, card } from '../ui';
+import { useLanguage } from '../../i18n/index.jsx';
 
 // Tab Piutang dan Hutang. Pembayaran otomatis tercatat sebagai transaksi.
 export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
+  const { t } = useLanguage();
   const [dform, setDform] = useState(null);
   const [pay, setPay] = useState(null);
 
   const saveDebt = () => {
-    if (!dform.party.trim() || !(+dform.amount > 0)) return alert('Nama pihak dan nominal wajib diisi');
+    if (!dform.party.trim() || !(+dform.amount > 0)) return alert(t('Nama pihak dan nominal wajib diisi'));
     setDebts([
       ...debts,
       {
@@ -57,14 +59,14 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
             onClick={() => setDform({ kind: 'piutang', party: '', amount: '', due: '', note: '' })}
           >
             <Plus size={16} />
-            Piutang
+            {t('Piutang')}
           </button>
           <button
             className={btn2}
             onClick={() => setDform({ kind: 'hutang', party: '', amount: '', due: '', note: '' })}
           >
             <Plus size={16} />
-            Hutang
+            {t('Hutang')}
           </button>
         </div>
         <div className={card + ' !p-0 divide-y'}>
@@ -74,15 +76,18 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
               <div key={d.id} className="p-3 text-sm flex items-center justify-between gap-2">
                 <div>
                   <div className="font-medium">
-                    {d.kind === 'piutang' ? 'Piutang' : 'Hutang'} · {d.party}
+                    {d.kind === 'piutang' ? t('Piutang') : t('Hutang')} · {d.party}
                   </div>
                   <div className="text-xs text-slate-500">
                     {d.note || '-'}
-                    {d.due ? ` · jatuh tempo ${d.due}` : ''}
-                    {d.due && rest > 0 && d.due < today() ? ' · TERLAMBAT' : ''}
+                    {d.due ? ` · ${t('jatuh tempo')} ${d.due}` : ''}
+                    {d.due && rest > 0 && d.due < today() ? ` · ${t('TERLAMBAT')}` : ''}
                   </div>
                   <div className="text-xs">
-                    Total {rupiah(d.amount)} · Terbayar {rupiah(d.paid)} · <b>Sisa {rupiah(rest)}</b>
+                    {t('Total')} {rupiah(d.amount)} · {t('Terbayar')} {rupiah(d.paid)} ·{' '}
+                    <b>
+                      {t('Sisa')} {rupiah(rest)}
+                    </b>
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
@@ -91,14 +96,14 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
                       className={btn2}
                       onClick={() => setPay({ debt: d, amount: rest, accountId: accounts[0]?.id })}
                     >
-                      {d.kind === 'piutang' ? 'Terima' : 'Bayar'}
+                      {d.kind === 'piutang' ? t('Terima') : t('Bayar')}
                     </button>
                   ) : (
-                    <span className="text-green-600 text-xs self-center">Lunas</span>
+                    <span className="text-green-600 text-xs self-center">{t('Lunas')}</span>
                   )}
                   <button
                     className="text-slate-400"
-                    onClick={() => confirm('Hapus catatan?') && setDebts(debts.filter((x) => x.id !== d.id))}
+                    onClick={() => confirm(t('Hapus catatan?')) && setDebts(debts.filter((x) => x.id !== d.id))}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -106,19 +111,19 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
               </div>
             );
           })}
-          {!debts.length && <p className="p-4 text-sm text-slate-500">Belum ada catatan piutang atau hutang.</p>}
+          {!debts.length && <p className="p-4 text-sm text-slate-500">{t('Belum ada catatan piutang atau hutang.')}</p>}
         </div>
       </>
       {dform && (
-        <Modal title={dform.kind === 'piutang' ? 'Catat Piutang' : 'Catat Hutang'} onClose={() => setDform(null)}>
-          <Field label={dform.kind === 'piutang' ? 'Nama customer' : 'Nama pemberi hutang / toko'}>
+        <Modal title={dform.kind === 'piutang' ? t('Catat Piutang') : t('Catat Hutang')} onClose={() => setDform(null)}>
+          <Field label={dform.kind === 'piutang' ? t('Nama customer') : t('Nama pemberi hutang / toko')}>
             <input
               className={inp}
               value={dform.party}
               onChange={(e) => setDform({ ...dform, party: e.target.value })}
             />
           </Field>
-          <Field label="Nominal (Rp)">
+          <Field label={t('Nominal (Rp)')}>
             <input
               type="number"
               className={inp}
@@ -126,7 +131,7 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
               onChange={(e) => setDform({ ...dform, amount: e.target.value })}
             />
           </Field>
-          <Field label="Jatuh tempo (opsional)">
+          <Field label={t('Jatuh tempo (opsional)')}>
             <input
               type="date"
               className={inp}
@@ -134,17 +139,20 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
               onChange={(e) => setDform({ ...dform, due: e.target.value })}
             />
           </Field>
-          <Field label="Catatan">
+          <Field label={t('Catatan')}>
             <input className={inp} value={dform.note} onChange={(e) => setDform({ ...dform, note: e.target.value })} />
           </Field>
           <button className={btn + ' w-full justify-center'} onClick={saveDebt}>
-            Simpan
+            {t('Simpan')}
           </button>
         </Modal>
       )}
       {pay && (
-        <Modal title={pay.debt.kind === 'piutang' ? 'Terima pembayaran' : 'Bayar hutang'} onClose={() => setPay(null)}>
-          <Field label="Nominal (Rp)">
+        <Modal
+          title={pay.debt.kind === 'piutang' ? t('Terima pembayaran') : t('Bayar hutang')}
+          onClose={() => setPay(null)}
+        >
+          <Field label={t('Nominal (Rp)')}>
             <input
               type="number"
               className={inp}
@@ -152,7 +160,7 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
               onChange={(e) => setPay({ ...pay, amount: e.target.value })}
             />
           </Field>
-          <Field label="Akun">
+          <Field label={t('Akun')}>
             <select
               className={inp}
               value={pay.accountId}
@@ -166,7 +174,7 @@ export default function DebtsTab({ debts, setDebts, tx, setTx, accounts }) {
             </select>
           </Field>
           <button className={btn + ' w-full justify-center'} onClick={savePay}>
-            Simpan dan catat di transaksi
+            {t('Simpan dan catat di transaksi')}
           </button>
         </Modal>
       )}
