@@ -1,94 +1,120 @@
-# BENCOLEEN GUPPY
+# Bencoleen Guppy
 
 [![CI](https://github.com/jeryputrajaya/bencoleen-guppy/actions/workflows/ci.yml/badge.svg)](https://github.com/jeryputrajaya/bencoleen-guppy/actions/workflows/ci.yml)
 
-> **EN:** A web app for a real small business (a guppy breeder in Bengkulu, Indonesia): storefront for customers plus a full admin panel for batches, orders, payments and bookkeeping. Built with React, Vite and Tailwind. Currently front-end only (data in `localStorage`); a Supabase backend is the next milestone.
+A web application for a real small business: a guppy breeder in Bengkulu,
+Indonesia. It combines a customer storefront with a full admin panel for
+catalog, birth batches, orders, payments, and bookkeeping, so the whole
+operation runs from one place.
 
-Aplikasi web untuk **usaha pribadi budidaya guppy BENCOLEEN GUPPY (Bengkulu)**. Terdiri dari toko untuk customer dan panel admin untuk mengelola katalog, batch kelahiran, pesanan, pembayaran, dan keuangan.
+**Live demo:** https://jeryputrajaya.github.io/bencoleen-guppy/
 
-**Demo online:** https://jeryputrajaya.github.io/bencoleen-guppy/
-Gunakan tombol **"Coba sebagai Penjual"** atau **"Coba sebagai Customer"** di halaman login.
+The interface is **bilingual (Indonesian/English)** with a visible ID/EN
+toggle. Indonesian is the default because customers are Indonesian; English
+is one tap away, and `?lang=en` opens the English version directly for
+portfolio visitors. The choice is remembered between visits.
 
-![Toko customer](docs/screenshots/toko.png)
-![Batch](docs/screenshots/batch.png)
-![Keuangan](docs/screenshots/keuangan.png)
+## Features
 
-## Fitur
+### Customer storefront
 
-**Toko (customer)**
+- Strain catalog with 3D tilt cards, favorites, search, filters, and price sorting
+- Cart and checkout with shipping options, discount coupons, and payment methods
+- Payment instructions with proof-of-payment upload (QRIS, bank transfer, COD)
+- Order status tracking, printable invoices, and one-tap reorder
+- Buying guide and care FAQ, adjustable font size
+- Interactive 3D logo that can be rotated by dragging, built without a 3D library
 
-- Katalog strain dengan kartu 3D, favorit, pencarian, filter dan urutan harga
-- Keranjang, checkout (ongkir, kupon, metode pembayaran), instruksi bayar dan unggah bukti
-- Status pesanan, invoice yang bisa dicetak, "pesan lagi", panduan, pilihan ukuran huruf
-- Logo 3D interaktif (bisa diputar dengan drag) tanpa library 3D
+### Admin panel
 
-**Panel admin (penjual)**
+- Strain catalog with a photo editor (crop, zoom, pan, automatic compression via Canvas)
+- Birth batch management: age, survival rate, parent fish, tank location, daily care schedule
+- Orders: payment verification, status flow, tracking numbers, invoices;
+  paid orders are recorded into bookkeeping automatically
+- Customers with order history and lifetime spend
+- Finance: multiple accounts, income and expenses, receivables and payables,
+  category reports, monthly profit, CSV export
+- Shop settings: payment methods, shipping services, coupons, WhatsApp number
 
-- Katalog strain dengan editor foto (potong, zoom, geser, kompres otomatis lewat Canvas)
-- Batch kelahiran: umur rinci ("2 minggu 3 hari"), survival rate, sortir, status otomatis
-- Pesanan: verifikasi pembayaran, alur status, resi, invoice, pembayaran lunas otomatis tercatat di keuangan
-- Keuangan: akun (kas, bank, e-wallet), transfer antar akun, piutang dan hutang, laporan laba rugi (basis kas), margin per strain, arus kas bulanan, ekspor CSV
-- Pengaturan toko: rekening, QRIS, e-wallet, COD, ongkir, kupon
-- Backup dan restore data (JSON)
+## Architecture
 
-## Teknologi
-
-React 18, Vite 5, Tailwind CSS 3, Recharts, lucide-react. Data: `localStorage`. Foto dikompres ke WebP (maks. sekitar 200 KB) dengan HTML5 Canvas.
-
-## Menjalankan
-
-Prasyarat: Node.js (LTS) dan npm.
-
-```bash
-npm install
-npm run dev          # mode normal (data kosong, penjual membuat password saat pertama masuk)
-npm run dev:demo     # mode demo di http://localhost:5174 (data contoh + akun demo)
-npm test             # jalankan tes otomatis (Vitest)
-npm run lint         # periksa kode dengan ESLint
-npm run format       # rapikan gaya penulisan dengan Prettier
-npm run build:demo   # build versi demo untuk deploy
-```
-
-Mode demo memakai port berbeda (5174) agar penyimpanan browsernya terpisah dari mode normal.
-
-**Akun demo:** penjual `admin` / `demo1234`, customer `demo` / `demo1234` (atau daftar akun baru). Di mode demo tersedia tombol **Reset data demo**.
-
-## Struktur singkat
+- **React 18 + Vite 5**, React Router in hash mode for GitHub Pages hosting
+- **Tailwind CSS 3** for styling, **Recharts** for finance charts,
+  **lucide-react** for icons
+- **Bilingual UI** through a small in-house i18n layer (`src/i18n/`):
+  `LanguageProvider`, `useLanguage()` / `t()`, persisted language choice,
+  `?lang=` URL support, and locale-aware currency and date formatting
+- **ESLint + Prettier** for code quality, **Vitest** for unit tests,
+  **GitHub Actions** CI on every push
 
 ```
 src/
-  App.jsx                 alur login, peran, dan halaman
-  config.js               mode demo dan konfigurasi
-  utils/                  storage (hook localStorage, kompresi foto, tanggal), finance, orders, auth
-  components/             halaman admin, toko customer, checkout, editor foto, koin 3D, dll.
-  components/finance/     halaman Keuangan dipecah: kerangka + satu file per tab + jendela isian
-.github/workflows/        deploy demo ke GitHub Pages
+  components/        storefront, admin screens, finance tabs
+  i18n/              language provider, toggle, translation dictionary
+  lib/               Supabase client + data access layer (local fallback)
+  utils/             storage, orders, finance, auth logic with tests
+supabase/migrations/ versioned Postgres schema with Row Level Security
+docs/                Supabase setup guide and architecture decisions
 ```
 
-## Keputusan teknis
+## Two modes, stated honestly
 
-- **Keuangan basis kas.** Saldo akun = saldo awal + pemasukan - pengeluaran +/- transfer. Pesanan yang ditandai lunas otomatis membuat transaksi "Penjualan" dan "Ongkir Diterima".
-- **Kompatibilitas data lama.** `normalizeOrder` mengubah pesanan format lama agar tetap tampil setelah skema berubah.
-- **Tanggal selalu lokal.** Menghindari bug zona waktu yang terjadi bila `toISOString()` (UTC) dipakai untuk tanggal WIB.
-- **Setiap halaman punya alamat (React Router, mode hash).** Contoh: `/#/admin/batch` dan `/#/toko/pesanan`. Tombol Kembali, muat ulang, dan tautan langsung berfungsi. Mode hash dipilih karena GitHub Pages tidak bisa mengarahkan alamat dalam (tanpa `#`) ke aplikasi satu halaman. Alamat dijaga per peran: customer tidak bisa membuka `/admin`, dan yang belum login selalu diarahkan ke `/login`. Catatan: penjagaan ini hanya mengatur tampilan; keamanan sungguhan baru ada setelah backend (Tahap 3).
-- **Logika dipisah dari tampilan.** Hitungan laporan keuangan (total per kategori, margin per strain, arus kas, koreksi saldo) berada di `utils/finance.js` sebagai fungsi murni, sedangkan komponen di `components/finance/` hanya menampilkan. Hasilnya mudah diuji dan file tidak lagi sepanjang 800 baris.
-- **Tes otomatis untuk logika bisnis.** Fungsi hitungan (umur batch, status, saldo akun, laporan keuangan, rentang periode, normalisasi pesanan) diuji dengan Vitest. Waktu dibekukan dan zona waktu dikunci ke WIB agar tes konsisten, dan satu tes khusus menjaga bug tanggal UTC tidak kembali. GitHub Actions menjalankan lint (ESLint), pengecekan format (Prettier), tes, dan build di setiap push.
-- **Mulai dari `localStorage`** agar bisa dipakai tanpa server saat usaha baru berjalan, dengan rencana pindah ke backend setelah alur bisnisnya teruji.
+- **Local/demo mode (no Supabase env vars):** data lives in the browser's
+  `localStorage`, the seller login check runs client-side, and totals/stock
+  are computed in the browser. Perfect for the public demo and trying the
+  shop, but not production-secure and not synced between devices.
+- **Supabase mode (env vars set):** the UI is wired to Postgres through
+  `src/lib/db.js`. Catalog, batches, settings, orders, and finance load from
+  the database; admin edits sync back through the same boundary; checkout
+  creates orders through the server-priced `create_order` function with
+  atomic stock decrement; the seller signs in with Supabase Auth and must
+  have `profiles.role = 'admin'`.
 
-## Keterbatasan (jujur)
+The Supabase path is code-complete but **not yet verified against a live
+project** — that needs the owner's Supabase account (see
+`docs/SUPABASE_SETUP.md`). Until then it is tested at the unit level only.
 
-- Data hanya tersimpan di browser, sehingga **tidak sinkron antar perangkat**. Pesanan customer di HP tidak otomatis muncul di perangkat penjual.
-- Login dilakukan di sisi browser. Cukup untuk demo, **belum aman untuk produksi**.
-- Total harga dan stok dihitung di sisi klien.
-- Penyimpanan browser terbatas (sekitar 5 MB); halaman Pengaturan menampilkan perkiraan pemakaian.
-- Belum ada pembayaran otomatis. Tes otomatis baru mencakup logika hitungan (folder `utils`), belum tampilan komponen.
+## Database: Supabase
 
-## Rencana
+- **Postgres schema** (`supabase/migrations/`): profiles, products, batches,
+  customers, orders, order items, payments, finance transactions, public
+  settings, and private payment settings, with foreign keys, check
+  constraints, indexes, and automatic `updated_at` triggers.
+- **Row Level Security on every table:** the public can read only active
+  products/batches and public shop settings; customers, orders, payments,
+  finance, and bank details are admin-only.
+- **Server-priced orders with stock control:** `create_order` validates the
+  cart, recomputes totals from product prices, locks ready batches
+  oldest-first, rejects overselling, and decrements stock atomically.
+- **Private payment instructions:** bank accounts, QRIS, and e-wallets live
+  in `private_settings` and are released only for an existing order
+  (invoice + phone) via `get_payment_instructions`.
+- **Storage bucket** for product photos: public read, admin write.
+- **Graceful fallback:** with no Supabase env vars the app keeps running on
+  localStorage exactly as before; add the two env vars from `.env.example`
+  to switch to Supabase.
 
-1. Rapikan kode: ~~React Router, ESLint dan Prettier, tes Vitest, GitHub Actions~~ (selesai); tersisa memecah file komponen besar dan merapikan tema cyber menjadi CSS variables
-2. Backend **Supabase**: Auth, Postgres dengan Row Level Security, Storage untuk foto, Realtime untuk pesanan, fungsi server untuk menghitung total pesanan
-3. (Opsional) Integrasi pembayaran Midtrans mode sandbox
+Remaining roadmap: verify against a live Supabase project, Realtime order
+updates, photo uploads to Storage, and optional Midtrans payments.
+Architecture decisions are recorded in `docs/ARCHITECTURE.md`.
 
-## Catatan pengembangan
+## Run locally
 
-Proyek ini dikembangkan dengan bantuan AI (Claude). Kebutuhan bisnis, rancangan fitur, pengujian, dan penggunaan nyata di usaha berasal dari saya sebagai pemilik.
+```bash
+npm install
+npm run dev        # development server
+npm run dev:demo   # demo mode with sample data
+npm test           # unit tests (Vitest)
+npm run build      # production build
+npm run lint       # ESLint
+```
+
+## Author
+
+**Jery Putra Jaya** — Web3 builder and Informatics Engineering student from
+Bengkulu, Indonesia. Bencoleen Guppy is the web shop for his own guppy
+breeding business.
+
+- GitHub: https://github.com/jeryputrajaya
+- LinkedIn: https://www.linkedin.com/in/jeryputrajaya/
+- X: https://x.com/jeryputrajaya
