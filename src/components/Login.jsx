@@ -4,6 +4,8 @@ import { hash } from '../utils/auth';
 import { uid } from '../utils/storage';
 import { DEMO_ADMIN_PASS, DEMO_CUSTOMER } from '../config';
 import { Field, inp, btn } from './ui';
+import { useLanguage } from '../i18n/index.jsx';
+import { isSupabaseConfigured, signInAdmin } from '../lib/auth';
 
 const LOGO = import.meta.env.BASE_URL + 'logo.png';
 
@@ -16,6 +18,7 @@ const Head = () => (
 );
 
 export default function Login({ seller, users, setUsers, onLogin, needSetup, onSetup, demo, onResetDemo }) {
+  const { t } = useLanguage();
   const [role, setRole] = useState('customer');
   const [mode, setMode] = useState('masuk');
   const [f, setF] = useState({ name: '', username: '', password: '', password2: '' });
@@ -27,22 +30,30 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
 
   const attempt = async (r, username, password, m) => {
     const h = await hash(password);
+    if (r === 'seller' && isSupabaseConfigured) {
+      // Supabase Auth: username field holds the admin email; role is
+      // verified against profiles before the session is accepted.
+      const { data, error } = await signInAdmin(username, password);
+      if (error) return setErr(t(error.message === 'not-admin' ? 'Akun ini bukan admin' : 'Email atau password salah'));
+      return onLogin(data);
+    }
     if (r === 'seller') {
-      if (!seller) return setErr('Memuat data, coba lagi sebentar...');
-      if (username.trim().toLowerCase() !== 'admin' || h !== seller.pw) return setErr('Username atau password salah');
+      if (!seller) return setErr(t('Memuat data, coba lagi sebentar...'));
+      if (username.trim().toLowerCase() !== 'admin' || h !== seller.pw)
+        return setErr(t('Username atau password salah'));
       return onLogin({ role: 'seller', id: 'admin', name: 'Penjual' });
     }
     const uname = username.trim().toLowerCase();
-    if (!uname || password.length < 4) return setErr('Username wajib diisi, password minimal 4 karakter');
+    if (!uname || password.length < 4) return setErr(t('Username wajib diisi, password minimal 4 karakter'));
     if (m === 'daftar') {
-      if (!f.name.trim()) return setErr('Nama wajib diisi');
-      if (users.some((u) => u.username === uname) || uname === 'admin') return setErr('Username sudah dipakai');
+      if (!f.name.trim()) return setErr(t('Nama wajib diisi'));
+      if (users.some((u) => u.username === uname) || uname === 'admin') return setErr(t('Username sudah dipakai'));
       const u = { id: uid(), name: f.name.trim(), username: uname, pw: h };
       setUsers([...users, u]);
       return onLogin({ role: 'customer', id: u.id, name: u.name });
     }
     const u = users.find((x) => x.username === uname && x.pw === h);
-    if (!u) return setErr('Username atau password salah');
+    if (!u) return setErr(t('Username atau password salah'));
     onLogin({ role: 'customer', id: u.id, name: u.name });
   };
   const submit = (e) => {
@@ -58,8 +69,8 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
     );
   const setup = (e) => {
     e.preventDefault();
-    if (f.password.length < 6) return setErr('Password minimal 6 karakter');
-    if (f.password !== f.password2) return setErr('Konfirmasi password tidak sama');
+    if (f.password.length < 6) return setErr(t('Password minimal 6 karakter'));
+    if (f.password !== f.password2) return setErr(t('Konfirmasi password tidak sama'));
     onSetup(f.password);
   };
 
@@ -69,16 +80,16 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
         <form onSubmit={setup} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
           <Head />
           <p className="text-sm text-slate-600 mb-4 text-center">
-            Pengaturan awal: buat password untuk akun penjual (username: <b>admin</b>).
+            {t('Pengaturan awal: buat password untuk akun penjual (username:')} <b>admin</b>).
           </p>
-          <Field label="Password baru (min. 6 karakter)">
+          <Field label={t('Password baru (min. 6 karakter)')}>
             <input type="password" className={inp} value={f.password} onChange={set('password')} />
           </Field>
-          <Field label="Ulangi password">
+          <Field label={t('Ulangi password')}>
             <input type="password" className={inp} value={f.password2} onChange={set('password2')} />
           </Field>
           {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
-          <button className={btn + ' w-full justify-center'}>Simpan dan masuk</button>
+          <button className={btn + ' w-full justify-center'}>{t('Simpan dan masuk')}</button>
         </form>
       </div>
     );
@@ -103,29 +114,29 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
       <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg w-full max-w-sm p-6">
         <Head />
         <div className="flex gap-2 mb-4">
-          {tab('customer', 'Customer', User)}
-          {tab('seller', 'Penjual', Store)}
+          {tab('customer', t('Customer'), User)}
+          {tab('seller', t('Penjual'), Store)}
         </div>
         {role === 'customer' && mode === 'daftar' && (
-          <Field label="Nama Lengkap">
+          <Field label={t('Nama Lengkap')}>
             <input className={inp} value={f.name} onChange={set('name')} />
           </Field>
         )}
-        <Field label="Username">
+        <Field label={role === 'seller' && isSupabaseConfigured ? t('Email') : t('Username')}>
           <input
             className={inp}
             value={f.username}
             onChange={set('username')}
             autoCapitalize="none"
-            placeholder={role === 'seller' ? 'admin' : ''}
+            placeholder={role === 'seller' ? (isSupabaseConfigured ? 'email@contoh.com' : 'admin') : ''}
           />
         </Field>
-        <Field label="Password">
+        <Field label={t('Password')}>
           <input type="password" className={inp} value={f.password} onChange={set('password')} />
         </Field>
         {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
         <button className={btn + ' w-full justify-center'}>
-          {role === 'customer' && mode === 'daftar' ? 'Daftar' : 'Masuk'}
+          {role === 'customer' && mode === 'daftar' ? t('Daftar') : t('Masuk')}
         </button>
         {role === 'customer' && (
           <button
@@ -136,13 +147,13 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
               setErr('');
             }}
           >
-            {mode === 'masuk' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
+            {mode === 'masuk' ? t('Belum punya akun? Daftar') : t('Sudah punya akun? Masuk')}
           </button>
         )}
         {demo && (
           <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-2">
             <div>
-              <b>Mode demo.</b> Data contoh hanya tersimpan di browser Anda.
+              <b>{t('Mode demo.')}</b> {t('Data contoh hanya tersimpan di browser Anda.')}
             </div>
             <div className="flex gap-2">
               <button
@@ -150,22 +161,22 @@ export default function Login({ seller, users, setUsers, onLogin, needSetup, onS
                 onClick={() => quick('seller')}
                 className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold"
               >
-                Coba sebagai Penjual
+                {t('Coba sebagai Penjual')}
               </button>
               <button
                 type="button"
                 onClick={() => quick('customer')}
                 className="flex-1 rounded-lg bg-amber-200 py-2 font-semibold"
               >
-                Coba sebagai Customer
+                {t('Coba sebagai Customer')}
               </button>
             </div>
             <div>
-              Penjual: <code>admin</code> / <code>{DEMO_ADMIN_PASS}</code> · Customer:{' '}
+              {t('Penjual')}: <code>admin</code> / <code>{DEMO_ADMIN_PASS}</code> · {t('Customer')}:{' '}
               <code>{DEMO_CUSTOMER.username}</code> / <code>{DEMO_CUSTOMER.pass}</code>
             </div>
             <button type="button" className="underline" onClick={onResetDemo}>
-              Reset data demo
+              {t('Reset data demo')}
             </button>
           </div>
         )}

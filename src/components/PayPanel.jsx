@@ -1,15 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Upload, MessageCircle, Check } from 'lucide-react';
 import { rupiah, compressImage } from '../utils/storage';
 import { Overlay, Head } from './ShopUI';
+import { useLanguage } from '../i18n/index.jsx';
+import { isSupabaseConfigured, getPaymentInstructions } from '../lib/db';
 
 export default function PayPanel({ order, settings, wa, onProof, onClose }) {
+  const { t } = useLanguage();
   const [msg, setMsg] = useState('');
-  const t = order.payMethod?.type;
+  // Bank/QRIS/e-wallet details are private in Supabase mode: they are
+  // released per order (invoice + phone) instead of living in public
+  // settings. Local mode keeps reading them from settings as before.
+  const [payInfo, setPayInfo] = useState(null);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    getPaymentInstructions(order.no, order.phone).then(({ data }) => data && setPayInfo(data));
+  }, [order.no, order.phone]);
+  const banks = payInfo?.banks?.length ? payInfo.banks : settings.banks;
+  const qris = payInfo?.qris_url || settings.qris;
+  const ewallets = payInfo?.ewallets?.length ? payInfo.ewallets : settings.ewallets;
+  const payType = order.payMethod?.type;
   const copy = async (v) => {
     try {
       await navigator.clipboard.writeText(v);
-      setMsg('Disalin');
+      setMsg(t('Disalin'));
       setTimeout(() => setMsg(''), 1200);
     } catch {
       /* abaikan */
@@ -21,7 +35,7 @@ export default function PayPanel({ order, settings, wa, onProof, onClose }) {
     try {
       onProof(await compressImage(file, 1000));
     } catch {
-      alert('Gagal membaca gambar');
+      alert(t('Gagal membaca gambar'));
     }
   };
   const link =
@@ -38,7 +52,7 @@ export default function PayPanel({ order, settings, wa, onProof, onClose }) {
       <button
         onClick={() => copy(String(value).replace(/\s/g, ''))}
         className="p-2 rounded-lg bg-white/10"
-        aria-label="Salin"
+        aria-label={t('Salin')}
       >
         <Copy size={15} />
       </button>
@@ -46,63 +60,67 @@ export default function PayPanel({ order, settings, wa, onProof, onClose }) {
   );
   return (
     <Overlay onClose={onClose}>
-      <Head title="Pembayaran" onClose={onClose} />
+      <Head title={t('Pembayaran')} onClose={onClose} />
       <div className="p-5 space-y-4">
         <div className="text-center">
-          <div className="text-sm text-slate-300">Pesanan {order.no}</div>
+          <div className="text-sm text-slate-300">
+            {t('Pesanan')} {order.no}
+          </div>
           <div className="font-display text-3xl font-bold gold-text mt-1">{rupiah(order.total)}</div>
           <div className="text-sm text-slate-300 mt-1">
-            {order.payMethod?.label} · {order.payStatus}
+            {t(order.payMethod?.label)} · {t(order.payStatus)}
           </div>
         </div>
-        {t === 'transfer' && (
+        {payType === 'transfer' && (
           <div className="space-y-2">
-            {settings.banks.map((b) => (
-              <div key={b.id}>{row(`${b.name} a.n. ${b.holder}`, b.number)}</div>
+            {banks.map((b) => (
+              <div key={b.id}>{row(`${b.name} ${t('a.n.')} ${b.holder}`, b.number)}</div>
             ))}
             <p className="text-xs text-slate-400">
-              Transfer sesuai total agar mudah dicek, lalu unggah bukti di bawah.
+              {t('Transfer sesuai total agar mudah dicek, lalu unggah bukti di bawah.')}
             </p>
           </div>
         )}
-        {t === 'qris' &&
-          (settings.qris ? (
+        {payType === 'qris' &&
+          (qris ? (
             <div className="text-center">
-              <img src={settings.qris} alt="QRIS" className="mx-auto max-h-72 rounded-xl bg-white p-2" />
-              <p className="text-xs text-slate-400 mt-2">Scan dengan aplikasi bank atau e-wallet, lalu unggah bukti.</p>
+              <img src={qris} alt="QRIS" className="mx-auto max-h-72 rounded-xl bg-white p-2" />
+              <p className="text-xs text-slate-400 mt-2">
+                {t('Scan dengan aplikasi bank atau e-wallet, lalu unggah bukti.')}
+              </p>
             </div>
           ) : (
-            <p className="text-sm text-amber-300">QRIS belum diatur penjual.</p>
+            <p className="text-sm text-amber-300">{t('QRIS belum diatur penjual.')}</p>
           ))}
-        {t === 'ewallet' && (
+        {payType === 'ewallet' && (
           <div className="space-y-2">
-            {settings.ewallets.map((w) => (
-              <div key={w.id}>{row(`${w.name} a.n. ${w.holder}`, w.number)}</div>
+            {ewallets.map((w) => (
+              <div key={w.id}>{row(`${w.name} ${t('a.n.')} ${w.holder}`, w.number)}</div>
             ))}
           </div>
         )}
-        {t === 'cod' && (
+        {payType === 'cod' && (
           <p className="text-sm text-slate-300">
-            Bayar tunai saat pesanan diterima. Penjual akan mengonfirmasi lewat WhatsApp.
+            {t('Bayar tunai saat pesanan diterima. Penjual akan mengonfirmasi lewat WhatsApp.')}
           </p>
         )}
-        {t !== 'cod' && (
+        {payType !== 'cod' && (
           <div>
-            {order.proof && <img src={order.proof} alt="Bukti" className="rounded-xl max-h-56 mx-auto mb-3" />}
+            {order.proof && <img src={order.proof} alt={t('Bukti')} className="rounded-xl max-h-56 mx-auto mb-3" />}
             <label className="ghost-btn rounded-xl py-3 w-full text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
               <Upload size={16} />
-              {order.proof ? 'Ganti bukti pembayaran' : 'Unggah bukti pembayaran'}
+              {order.proof ? t('Ganti bukti pembayaran') : t('Unggah bukti pembayaran')}
               <input type="file" accept="image/*" hidden onChange={up} />
             </label>
             {order.payStatus === 'Menunggu verifikasi' && (
               <p className="text-sm text-emerald-300 mt-2 flex items-center gap-1">
                 <Check size={14} />
-                Bukti terkirim, menunggu dicek penjual.
+                {t('Bukti terkirim, menunggu dicek penjual.')}
               </p>
             )}
             {order.payStatus === 'Gagal' && (
               <p className="text-sm text-rose-300 mt-2">
-                Bukti ditolak penjual. Silakan unggah ulang atau hubungi penjual.
+                {t('Bukti ditolak penjual. Silakan unggah ulang atau hubungi penjual.')}
               </p>
             )}
           </div>
@@ -115,7 +133,7 @@ export default function PayPanel({ order, settings, wa, onProof, onClose }) {
           className="rounded-xl py-3 w-full text-sm font-bold bg-emerald-500 text-white inline-flex items-center justify-center gap-2"
         >
           <MessageCircle size={16} />
-          Konfirmasi lewat WhatsApp
+          {t('Konfirmasi lewat WhatsApp')}
         </a>
       </div>
     </Overlay>
